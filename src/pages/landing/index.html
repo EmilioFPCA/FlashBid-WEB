@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlashBid — Subastas Flash en Tiempo Real</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="d-flex flex-column min-vh-100">
+
+    <!-- Header inyectado por JS -->
+    <div id="app-header"></div>
+
+    <main class="flex-grow-1">
+
+      <!-- ══════════════════════════════════════════════
+           HERO
+      ══════════════════════════════════════════════ -->
+      <section class="navbar-flash text-white py-5">
+        <div class="container py-4">
+          <div class="row align-items-center g-5">
+
+            <!-- Texto hero -->
+            <div class="col-lg-6 animate__animated animate__fadeInLeft">
+              <span class="badge bg-warning text-dark fw-semibold mb-3 px-3 py-2">
+                <i class="bi bi-broadcast me-1"></i>En directo · Máx. 15 min por subasta
+              </span>
+              <h1 class="display-4 fw-black lh-sm mb-4">
+                Pujas en<br>
+                <span class="text-warning">tiempo real.</span><br>
+                Gana en segundos.
+              </h1>
+              <p class="lead mb-4" style="color: rgba(255,255,255,0.80);">
+                FlashBid es la plataforma de subastas flash donde cada segundo cuenta.
+                Compite por artículos únicos con precios que empiezan desde abajo y una
+                protección anti-sniping que lo mantiene justo hasta el final.
+              </p>
+              <div class="d-flex flex-wrap gap-3">
+                <a href="/index.html" class="btn btn-warning fw-bold px-4 py-2">
+                  <i class="bi bi-grid me-2"></i>Ver subastas activas
+                </a>
+                <a href="#como-funciona" class="btn btn-outline-light px-4 py-2">
+                  <i class="bi bi-info-circle me-2"></i>¿Cómo funciona?
+                </a>
+              </div>
+            </div>
+
+            <!-- Stats visuales -->
+            <div class="col-lg-6 animate__animated animate__fadeInRight">
+              <div class="row g-3">
+                <div class="col-6">
+                  <div class="landing-stat-card">
+                    <div class="display-6 fw-black text-warning font-mono-tabular mb-1">15m</div>
+                    <div class="small text-white-50">Duración máxima</div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="landing-stat-card">
+                    <div class="display-6 fw-black text-warning font-mono-tabular mb-1">+10s</div>
+                    <div class="small text-white-50">Anti-sniping automático</div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="landing-stat-card">
+                    <div class="display-6 fw-black text-warning font-mono-tabular mb-1">€0</div>
+                    <div class="small text-white-50">Coste de registro</div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="landing-stat-card">
+                    <div class="display-6 fw-black text-warning font-mono-tabular mb-1">RT</div>
+                    <div class="small text-white-50">WebSocket en tiempo real</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════════════
+           CÓMO FUNCIONA
+      ══════════════════════════════════════════════ -->
+      <section id="como-funciona" class="py-5 bg-light">
+        <div class="container py-4">
+          <div class="text-center mb-5">
+            <span class="badge px-3 py-2 fw-semibold mb-3 landing-badge-primary">
+              <i class="bi bi-lightning-charge me-1"></i>Simple y transparente
+            </span>
+            <h2 class="fw-black fs-1 mb-3">¿Cómo funciona FlashBid?</h2>
+            <p class="text-secondary lead mx-auto" style="max-width: 540px;">
+              Tres pasos para empezar a pujar o vender en segundos.
+            </p>
+          </div>
+
+          <div class="row g-4 justify-content-center">
+
+            <!-- Paso 1 -->
+            <div class="col-md-4">
+              <div class="card h-100 border-0 shadow-sm rounded-3 p-2">
+                <div class="card-body text-center p-4">
+                  <div class="mb-3">
+                    <span class="badge bg-secondary bg-opacity-10 text-secondary fw-semibold">Paso 1</span>
+                  </div>
+                  <div class="landing-step-icon mb-3">
+                    <i class="bi bi-person-plus-fill fs-3 landing-icon-primary"></i>
+                  </div>
+                  <h3 class="fw-bold fs-5 mb-3">Regístrate gratis</h3>
+                  <p class="text-secondary mb-0">
+                    Crea tu cuenta en segundos. Sin cuotas ni suscripciones.
+                    La misma cuenta te sirve para pujar <strong>y</strong> para vender.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Paso 2 -->
+            <div class="col-md-4">
+              <div class="card h-100 border-0 shadow-sm rounded-3 p-2 landing-card-featured">
+                <div class="card-body text-center p-4">
+                  <div class="mb-3">
+                    <span class="badge bg-secondary bg-opacity-10 text-secondary fw-semibold">Paso 2</span>
+                  </div>
+                  <div class="landing-step-icon mb-3">
+                    <i class="bi bi-hammer fs-3 landing-icon-primary"></i>
+                  </div>
+                  <h3 class="fw-bold fs-5 mb-3">Entra al catálogo y puja</h3>
+                  <p class="text-secondary mb-4">
+                    Explora las subastas activas. Pulsa un botón de puja rápida
+                    (+mínimo, +fijo, o libre) y el sistema lo registra al instante vía WebSocket.
+                  </p>
+                  <div class="bg-light rounded-2 p-3 text-start small">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                      <i class="bi bi-shield-check text-success"></i>
+                      <span><strong>Anti-sniping:</strong> si pujás con ≤30 s, se suman 10 s automáticamente.</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                      <i class="bi bi-graph-up-arrow landing-icon-primary"></i>
+                      <span><strong>Incremento mínimo</strong> calculado sobre el precio inicial (1%).</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Paso 3 -->
+            <div class="col-md-4">
+              <div class="card h-100 border-0 shadow-sm rounded-3 p-2">
+                <div class="card-body text-center p-4">
+                  <div class="mb-3">
+                    <span class="badge bg-secondary bg-opacity-10 text-secondary fw-semibold">Paso 3</span>
+                  </div>
+                  <div class="landing-step-icon landing-step-icon--warning mb-3">
+                    <i class="bi bi-trophy-fill fs-3 text-warning"></i>
+                  </div>
+                  <h3 class="fw-bold fs-5 mb-3">Gana o publica tu subasta</h3>
+                  <p class="text-secondary mb-0">
+                    Si eres el último postor cuando acaba el tiempo, ¡ganas el artículo!
+                    También puedes publicar tus propios artículos y fijar precio de salida y duración (máx. 15 min).
+                  </p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════════════
+           REGLAS CLAVE (acordeón)
+      ══════════════════════════════════════════════ -->
+      <section class="py-5 bg-white">
+        <div class="container py-2">
+          <div class="row justify-content-center">
+            <div class="col-lg-8">
+              <h2 class="fw-black fs-2 mb-4 text-center">Reglas del juego</h2>
+              <div class="accordion" id="rulesAccordion">
+
+                <div class="accordion-item border-0 border-bottom">
+                  <h3 class="accordion-header">
+                    <button class="accordion-button fw-semibold" type="button"
+                            data-bs-toggle="collapse" data-bs-target="#rule1" aria-expanded="true">
+                      <i class="bi bi-clock-history me-2 landing-icon-primary"></i>
+                      Duración de las subastas
+                    </button>
+                  </h3>
+                  <div id="rule1" class="accordion-collapse collapse show" data-bs-parent="#rulesAccordion">
+                    <div class="accordion-body text-secondary">
+                      Cada subasta dura un máximo de <strong>15 minutos</strong> desde que el vendedor la activa.
+                      El vendedor elige la duración al publicar; una vez activa, el contador no se puede pausar ni ampliar
+                      (salvo el anti-sniping automático).
+                    </div>
+                  </div>
+                </div>
+
+                <div class="accordion-item border-0 border-bottom">
+                  <h3 class="accordion-header">
+                    <button class="accordion-button collapsed fw-semibold" type="button"
+                            data-bs-toggle="collapse" data-bs-target="#rule2">
+                      <i class="bi bi-shield-lock me-2 text-success"></i>
+                      Protección anti-sniping
+                    </button>
+                  </h3>
+                  <div id="rule2" class="accordion-collapse collapse" data-bs-parent="#rulesAccordion">
+                    <div class="accordion-body text-secondary">
+                      Si alguien puja cuando quedan <strong>30 segundos o menos</strong>,
+                      el contador se reinicia a +10 segundos automáticamente.
+                      Esto evita que nadie gane por haber pujado en el último instante sin que los demás puedan reaccionar.
+                    </div>
+                  </div>
+                </div>
+
+                <div class="accordion-item border-0 border-bottom">
+                  <h3 class="accordion-header">
+                    <button class="accordion-button collapsed fw-semibold" type="button"
+                            data-bs-toggle="collapse" data-bs-target="#rule3">
+                      <i class="bi bi-currency-euro me-2 text-warning"></i>
+                      Incremento mínimo de puja
+                    </button>
+                  </h3>
+                  <div id="rule3" class="accordion-collapse collapse" data-bs-parent="#rulesAccordion">
+                    <div class="accordion-body text-secondary">
+                      Cada nueva puja debe superar la actual en al menos el <strong>1 % del precio de salida</strong>,
+                      redondeado al múltiplo de €0,10 / €1 / €10 más cercano según la escala.
+                      El mínimo absoluto es siempre €0,10. Los botones rápidos de cada tarjeta ya incorporan ese cálculo.
+                    </div>
+                  </div>
+                </div>
+
+                <div class="accordion-item border-0">
+                  <h3 class="accordion-header">
+                    <button class="accordion-button collapsed fw-semibold" type="button"
+                            data-bs-toggle="collapse" data-bs-target="#rule4">
+                      <i class="bi bi-person-check me-2 landing-icon-primary"></i>
+                      Una cuenta para todo
+                    </button>
+                  </h3>
+                  <div id="rule4" class="accordion-collapse collapse" data-bs-parent="#rulesAccordion">
+                    <div class="accordion-body text-secondary">
+                      Con una sola cuenta puedes <strong>pujar</strong> en subastas de otros y
+                      <strong>publicar</strong> las tuyas propias. No hay rol de "vendedor" separado:
+                      cualquier usuario registrado puede hacer ambas cosas.
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════════════
+           CTA FINAL
+      ══════════════════════════════════════════════ -->
+      <section class="py-5 navbar-flash text-white text-center">
+        <div class="container py-4">
+          <h2 class="display-6 fw-black mb-3">¿Listo para tu primera puja?</h2>
+          <p class="lead mb-4" style="color: rgba(255,255,255,0.80);">
+            El catálogo está vivo ahora mismo. Entra, explora y puja en tiempo real.
+          </p>
+          <div class="d-flex flex-wrap gap-3 justify-content-center">
+            <a href="/index.html" class="btn btn-warning fw-bold px-5 py-3 fs-5">
+              <i class="bi bi-grid me-2"></i>Ir al catálogo de subastas
+            </a>
+            <a href="/src/pages/auth/index.html?tab=register" class="btn btn-outline-light px-5 py-3 fs-5">
+              <i class="bi bi-person-plus me-2"></i>Crear cuenta gratis
+            </a>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer inyectado por JS -->
+    <div id="app-footer"></div>
+
+    <script type="module" src="./landing.js"></script>
+  </body>
+</html>

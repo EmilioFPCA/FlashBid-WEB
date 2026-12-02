@@ -1,0 +1,59 @@
+/**
+ * Estilos específicos de la landing page.
+ * Los estilos globales vienen de src/styles/custom.css.
+ */
+
+/* Tarjetas de stats en el hero */
+.landing-stat-card {
+  background-color: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  text-align: center;
+  transition: background-color 0.2s;
+}
+
+.landing-stat-card:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+/* Iconos con color primario */
+.landing-icon-primary {
+  color: #306575;
+}
+
+/* Badge pequeño con color primario translúcido */
+.landing-badge-primary {
+  background-color: rgba(48, 101, 117, 0.12);
+  color: #306575;
+}
+
+/* Badge sólido primario */
+.landing-badge-solid {
+  background-color: #306575;
+}
+
+/* Icono circular de cada paso */
+.landing-step-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(48, 101, 117, 0.12);
+}
+
+.landing-step-icon--warning {
+  background-color: rgba(245, 158, 11, 0.12);
+}
+
+/* Card destacada del paso 2 */
+.landing-card-featured {
+  border-top: 3px solid #306575 !important;
+}
+
+/* Scroll suave para el anchor #como-funciona */
+html {
+  scroll-behavior: smooth;
+}

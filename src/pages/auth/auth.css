@@ -1,0 +1,25 @@
+/**
+ * Estilos específicos de la página de Login / Registro.
+ * Los estilos globales y variables vienen de src/styles/custom.css.
+ */
+
+.auth-wrapper {
+  border: 1px solid var(--bs-border-color);
+}
+
+.auth-highlight {
+  background-color: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0.65rem;
+  padding: 0.75rem 1rem;
+}
+
+/* Pills de Login / Registro adaptadas al color primario #306575 */
+#authTabs .nav-link {
+  color: var(--bs-secondary-color);
+}
+
+#authTabs .nav-link.active {
+  background-color: var(--bs-primary);
+  color: #ffffff;
+}

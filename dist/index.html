@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlashBid — Subastas Flash en Tiempo Real</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="/assets/main-_QvAR83T.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/footer-BnCQPJ22.js">
+    <link rel="modulepreload" crossorigin href="/assets/bootstrap.bundle.min-CXFAmCGV.js">
+    <link rel="stylesheet" crossorigin href="/assets/footer-CbsIMOKm.css">
+  </head>
+  <body class="d-flex flex-column min-vh-100">
+    <!-- Header inyectado por JS desde src/components/layout/header.js -->
+    <div id="app-header"></div>
+
+    <!-- Cabecera de la Arena + Filtros -->
+    <main class="container py-4 flex-grow-1">
+      <section class="bg-white border rounded-3 p-3 p-md-4 mb-4 shadow-sm">
+        <div class="row align-items-center g-3">
+          <div class="col-lg-6">
+            <span class="badge bg-danger bg-opacity-10 text-danger fw-semibold mb-2">
+              <i class="bi bi-broadcast me-1"></i>SALAS EN DIRECTO (MÁX. 15 MIN)
+            </span>
+            <h1 class="h3 fw-bold mb-1">Arena de Subastas Flash</h1>
+            <p class="text-secondary small mb-0">
+              Pujas en tiempo real con protección anti-sniping: <strong>+10 s</strong> automáticos en los últimos 30 segundos.
+            </p>
+          </div>
+          <div class="col-lg-6">
+            <div class="row g-2 justify-content-lg-end">
+              <div class="col-12 col-sm-6 col-lg-5">
+                <select class="form-select form-select-sm" aria-label="Filtrar por categoría">
+                  <option selected>Todas las categorías</option>
+                  <option>Tecnología</option>
+                  <option>Sneakers</option>
+                  <option>Fotografía</option>
+                  <option>Coleccionismo</option>
+                </select>
+              </div>
+              <div class="col-12 col-sm-6 col-lg-5">
+                <select class="form-select form-select-sm" aria-label="Ordenar subastas">
+                  <option selected>Terminan antes</option>
+                  <option>Menor precio</option>
+                  <option>Más pujas</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Grid responsive de tarjetas -->
+      <section aria-label="Listado de subastas activas">
+        <div id="auctions-grid" class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-4"></div>
+      </section>
+
+      <!-- Paginación Bootstrap -->
+      <nav aria-label="Paginación del catálogo" class="mt-4 d-flex justify-content-center">
+        <ul class="pagination pagination-sm mb-0">
+          <li class="page-item disabled"><a class="page-link" href="#">Anterior</a></li>
+          <li class="page-item active"><a class="page-link" href="#">1</a></li>
+          <li class="page-item"><a class="page-link" href="#">2</a></li>
+          <li class="page-item"><a class="page-link" href="#">3</a></li>
+          <li class="page-item"><a class="page-link" href="#">Siguiente</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <!-- Footer inyectado por JS desde src/components/layout/footer.js -->
+    <div id="app-footer"></div>
+
+  </body>
+</html>

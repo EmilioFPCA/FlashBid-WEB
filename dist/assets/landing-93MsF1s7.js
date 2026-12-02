@@ -1,0 +1,1 @@
+import{r as e,a as r,i as a}from"./footer-BnCQPJ22.js";import"./bootstrap.bundle.min-CXFAmCGV.js";document.getElementById("app-header").innerHTML=e({activePage:""});document.getElementById("app-footer").innerHTML=r();a({activePage:""});

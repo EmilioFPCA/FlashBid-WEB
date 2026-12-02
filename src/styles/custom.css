@@ -1,0 +1,162 @@
+:root {
+  --bs-primary: #306575;
+  --bs-primary-rgb: 48, 101, 117;
+  --bs-secondary: #64748B;
+  --bs-success: #16A34A;
+  --bs-danger: #DC2626;
+  --bs-warning: #F59E0B;
+  --bs-body-bg: #F4F7F8;
+  --bs-body-color: #0F172A;
+  --bs-border-color: #DCE4E8;
+  --bs-font-sans-serif: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+  --flash-primary-dark: #234B57;
+  --flash-accent: #F59E0B;
+  --flash-accent-hover: #EA580C;
+}
+
+body {
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  font-family: var(--bs-font-sans-serif);
+}
+
+/* Override Bootstrap primary buttons to match #306575 */
+.btn-primary {
+  --bs-btn-bg: #306575;
+  --bs-btn-border-color: #306575;
+  --bs-btn-hover-bg: #234B57;
+  --bs-btn-hover-border-color: #234B57;
+  --bs-btn-active-bg: #1B3B45;
+  --bs-btn-active-border-color: #1B3B45;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: #306575;
+  --bs-btn-border-color: #306575;
+  --bs-btn-hover-bg: #306575;
+  --bs-btn-hover-border-color: #306575;
+}
+
+/* Botón destacado para puja rápida / acción frenética */
+.btn-flash {
+  background-color: var(--flash-accent);
+  border-color: var(--flash-accent);
+  color: #0F172A;
+  font-weight: 700;
+}
+
+.btn-flash:hover,
+.btn-flash:focus-visible {
+  background-color: var(--flash-accent-hover);
+  border-color: var(--flash-accent-hover);
+  color: #FFFFFF;
+}
+
+/* Tipografía tabular para que precios y cronómetros no bailen */
+.font-mono-tabular {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Navbar sólido #306575 */
+.navbar-flash {
+  background-color: #306575;
+}
+
+.navbar-flash .nav-link {
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 500;
+}
+
+.navbar-flash .nav-link:hover,
+.navbar-flash .nav-link.active {
+  color: #FFFFFF;
+}
+
+/* Tarjeta Arena de Subastas */
+.auction-card {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.85rem;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.auction-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(48, 101, 117, 0.5);
+  box-shadow: 0 10px 26px rgba(48, 101, 117, 0.18);
+}
+
+.auction-media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background-color: #E2E8F0;
+  overflow: hidden;
+}
+
+.auction-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.auction-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(15, 23, 42, 0.55) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.auction-badges-top {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.auction-sniping-pill {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  z-index: 2;
+  background-color: rgba(15, 23, 42, 0.82);
+  color: #FFFFFF;
+  backdrop-filter: blur(4px);
+}
+
+.auction-progress {
+  height: 5px;
+  border-radius: 0;
+  background-color: #E2E8F0;
+}
+
+.auction-price-box {
+  background-color: #F4F7F8;
+  border: 1px solid #DCE4E8;
+  border-radius: 0.65rem;
+}
+
+.text-primary-brand {
+  color: #306575;
+}
+
+.text-leader-crown {
+  color: #D97706;
+}
+
+.pagination .page-link {
+  color: #306575;
+}
+
+.pagination .page-item.active .page-link {
+  background-color: #306575;
+  border-color: #306575;
+  color: #FFFFFF;
+}

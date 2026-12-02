@@ -1,0 +1,21 @@
+{
+  "name": "flashbid-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "animate.css": "^4.1.1",
+    "bootstrap": "^5.3.3",
+    "bootstrap-icons": "^1.11.3",
+    "chart.js": "^4.6.2",
+    "sweetalert2": "^11.26.26"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

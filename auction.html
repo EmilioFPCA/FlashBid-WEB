@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlashBid — Detalle de Subasta</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="d-flex flex-column min-vh-100">
+    <!-- Header inyectado por JS -->
+    <div id="app-header"></div>
+
+    <main class="container py-4 flex-grow-1">
+      <!-- Breadcrumb -->
+      <nav aria-label="Ruta de navegación" class="mb-3">
+        <ol class="breadcrumb small mb-0">
+          <li class="breadcrumb-item"><a href="/index.html" class="text-decoration-none">Catálogo</a></li>
+          <li class="breadcrumb-item" id="breadcrumb-category">Subasta</li>
+          <li class="breadcrumb-item active text-truncate" style="max-width: 280px;" id="breadcrumb-title">Cargando...</li>
+        </ol>
+      </nav>
+
+      <!-- Estado de carga / error -->
+      <div id="auction-status-box" class="card border shadow-sm rounded-3 p-5 text-center text-secondary">
+        <div class="spinner-border text-primary-brand mx-auto mb-2" role="status">
+          <span class="visually-hidden">Cargando...</span>
+        </div>
+        <div class="small">Cargando detalle de la subasta...</div>
+      </div>
+
+      <!-- Contenido principal estilo eBay (Izquierda imagen grande / Derecha título, vendedor, puja y descripción) -->
+      <div id="auction-detail-content" class="d-none">
+        <div class="row g-4 align-items-start">
+
+          <!-- Columna izquierda: Imagen grande -->
+          <div class="col-lg-7">
+            <div class="auction-detail-stage shadow-sm">
+              <div class="auction-detail-overlay-top">
+                <span id="detail-status-pill" class="badge bg-danger font-mono-tabular px-3 py-2 shadow-sm">
+                  EN VIVO
+                </span>
+                <div class="d-flex align-items-center gap-2">
+                  <span id="detail-lot-badge" class="badge bg-white text-primary-brand border font-mono-tabular px-2 py-2 shadow-sm">
+                    LOT #000
+                  </span>
+                  <button
+                    type="button"
+                    id="btn-detail-watchlist"
+                    class="btn btn-light btn-sm rounded-pill border shadow-sm px-3"
+                    aria-label="Guardar en favoritos"
+                  >
+                    <i class="bi bi-heart me-1"></i>Guardar
+                  </button>
+                </div>
+              </div>
+              <img id="detail-image" src="" alt="Imagen de la subasta" />
+            </div>
+          </div>
+
+          <!-- Columna derecha: Título, vendedor, cronómetro, caja de puja y descripción -->
+          <div class="col-lg-5">
+            <div class="card border shadow-sm rounded-3">
+              <div class="card-body p-3 p-md-4">
+
+                <!-- Categorías -->
+                <div id="detail-categories" class="d-flex flex-wrap gap-1 mb-2"></div>
+
+                <!-- Título y subtítulo -->
+                <h1 id="detail-title" class="h4 fw-bold mb-1"></h1>
+                <p id="detail-subtitle" class="text-secondary small mb-3"></p>
+
+                <!-- Bloque del vendedor (estilo eBay) -->
+                <div class="d-flex align-items-center justify-content-between border-top border-bottom py-2 mb-3">
+                  <div class="d-flex align-items-center gap-2">
+                    <div id="detail-seller-avatar" class="auction-seller-avatar">U</div>
+                    <div>
+                      <div class="small fw-semibold" id="detail-seller-name">@vendedor</div>
+                      <div class="text-secondary" style="font-size: 0.75rem;">Vendedor verificado en FlashBid</div>
+                    </div>
+                  </div>
+                  <span class="badge bg-light text-secondary border" id="detail-bid-count-badge">0 pujas</span>
+                </div>
+
+                <!-- Banner de estado + cronómetro en vivo -->
+                <div id="detail-live-banner" class="auction-live-banner px-3 py-2 mb-3">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <div class="small fw-semibold">
+                      <i class="bi bi-broadcast me-1"></i><span id="detail-banner-label">SUBASTA EN DIRECTO</span>
+                    </div>
+                    <div id="detail-countdown" class="fs-5 fw-bold font-mono-tabular">00:00</div>
+                  </div>
+                  <div class="progress mt-2" style="height: 4px; background-color: rgba(255,255,255,0.2);">
+                    <div id="detail-progress-bar" class="progress-bar bg-warning" style="width: 100%;"></div>
+                  </div>
+                </div>
+
+                <!-- Precio actual y líder -->
+                <div class="bg-light border rounded-3 p-3 mb-3">
+                  <div class="d-flex justify-content-between align-items-baseline mb-1">
+                    <span class="text-uppercase small fw-semibold text-secondary">Puja actual</span>
+                    <span class="small text-secondary" id="detail-starting-price">Salida: —</span>
+                  </div>
+                  <div class="d-flex justify-content-between align-items-center">
+                    <div id="detail-current-price" class="fs-2 fw-bold text-primary-brand font-mono-tabular">0,00 €</div>
+                    <div class="text-end">
+                      <div class="text-uppercase text-secondary" style="font-size: 0.7rem;">Líder actual</div>
+                      <div id="detail-winner" class="small fw-semibold text-leader-crown">
+                        <i class="bi bi-trophy-fill me-1"></i>Sin pujas
+                      </div>
+                    </div>
+                  </div>
+                  <div class="small text-secondary mt-2 pt-2 border-top d-flex justify-content-between">
+                    <span>Puja mínima siguiente:</span>
+                    <strong id="detail-min-next-bid" class="font-mono-tabular text-dark">—</strong>
+                  </div>
+                </div>
+
+                <!-- Zona de pujas (se adapta si no hay login / es vendedor / finalizada) -->
+                <div id="detail-bid-controls"></div>
+
+                <!-- Descripción rápida a la derecha -->
+                <div class="mt-4 pt-3 border-top">
+                  <h2 class="h6 fw-bold mb-2">Descripción del artículo</h2>
+                  <p id="detail-description" class="small text-secondary mb-0"></p>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Pestañas inferiores: Historial de Pujas y Detalles -->
+        <section class="card border shadow-sm rounded-3 mt-4">
+          <div class="card-header bg-white pt-3 px-3 px-md-4 border-bottom-0">
+            <ul class="nav nav-tabs card-header-tabs" role="tablist">
+              <li class="nav-item" role="presentation">
+                <button class="nav-link active fw-semibold" id="tab-bids-btn" data-bs-toggle="tab" data-bs-target="#tab-bids" type="button" role="tab">
+                  <i class="bi bi-hammer me-1"></i>Historial de Pujas
+                </button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button class="nav-link fw-semibold" id="tab-specs-btn" data-bs-toggle="tab" data-bs-target="#tab-specs" type="button" role="tab">
+                  <i class="bi bi-info-circle me-1"></i>Detalles de la subasta
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <div class="card-body p-3 p-md-4 tab-content">
+            <div class="tab-pane fade show active" id="tab-bids" role="tabpanel">
+              <div id="detail-bids-history"></div>
+            </div>
+            <div class="tab-pane fade" id="tab-specs" role="tabpanel">
+              <div id="detail-specs-table"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Footer inyectado por JS -->
+    <div id="app-footer"></div>
+
+    <script type="module" src="/src/pages/auction/auction.js"></script>
+  </body>
+</html>

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlashBid — Mi Perfil y Saldo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="d-flex flex-column min-vh-100">
+    <!-- Header inyectado por JS -->
+    <div id="app-header"></div>
+
+    <main class="container py-4 flex-grow-1">
+      <!-- Estado de carga / error / sin login -->
+      <div id="profile-status-box" class="card border shadow-sm rounded-3 p-5 text-center text-secondary">
+        <div class="spinner-border text-primary-brand mx-auto mb-2" role="status">
+          <span class="visually-hidden">Cargando...</span>
+        </div>
+        <div class="small">Cargando tu perfil...</div>
+      </div>
+
+      <!-- Contenido del perfil -->
+      <div id="profile-content" class="d-none">
+        <div class="row g-4 align-items-start">
+
+          <!-- Columna izquierda: Resumen de perfil + Cartera / Saldo -->
+          <div class="col-lg-5 d-flex flex-column gap-4">
+
+            <!-- Tarjeta de identidad -->
+            <section class="card border shadow-sm rounded-3">
+              <div class="card-body p-4 d-flex align-items-center gap-3">
+                <div
+                  id="profile-avatar-box"
+                  class="rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center flex-shrink-0"
+                  style="width: 64px; height: 64px; font-size: 1.5rem;"
+                >
+                  U
+                </div>
+                <div class="min-w-0">
+                  <div class="d-flex align-items-center gap-2 mb-1">
+                    <h1 id="profile-username-title" class="h5 fw-bold mb-0 text-truncate">@usuario</h1>
+                    <span id="profile-role-badge" class="badge bg-primary bg-opacity-10 text-primary-brand">USER</span>
+                  </div>
+                  <div id="profile-email-text" class="small text-secondary text-truncate"></div>
+                  <div id="profile-created-text" class="text-secondary mt-1" style="font-size: 0.75rem;"></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Cartera / Saldo -->
+            <section class="card border shadow-sm rounded-3 overflow-hidden">
+              <div class="p-4 text-white" style="background: linear-gradient(135deg, #306575 0%, #234b57 100%);">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="small text-white-50 text-uppercase fw-semibold">
+                    <i class="bi bi-wallet2 me-1"></i>Saldo disponible
+                  </span>
+                  <span class="badge bg-white bg-opacity-25 text-white">Cartera FlashBid</span>
+                </div>
+                <div id="wallet-balance" class="display-6 fw-bold font-mono-tabular mb-2">0,00 €</div>
+                <div class="small text-white-50 d-flex justify-content-between">
+                  <span>Retenido en pujas activas:</span>
+                  <strong id="wallet-reserved" class="text-warning font-mono-tabular">0,00 €</strong>
+                </div>
+              </div>
+
+              <div class="card-body p-4">
+                <div class="small fw-semibold text-secondary mb-2">Importe rápido</div>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                  <button type="button" class="btn btn-outline-primary btn-sm font-mono-tabular" data-wallet-preset="25">+25 €</button>
+                  <button type="button" class="btn btn-outline-primary btn-sm font-mono-tabular" data-wallet-preset="50">+50 €</button>
+                  <button type="button" class="btn btn-outline-primary btn-sm font-mono-tabular" data-wallet-preset="100">+100 €</button>
+                  <button type="button" class="btn btn-outline-primary btn-sm font-mono-tabular" data-wallet-preset="250">+250 €</button>
+                </div>
+
+                <label for="wallet-amount-input" class="form-label small fw-semibold text-secondary">Cantidad (€)</label>
+                <div class="input-group mb-3">
+                  <input
+                    type="number"
+                    id="wallet-amount-input"
+                    class="form-control font-mono-tabular fw-bold"
+                    placeholder="Ej. 50.00"
+                    min="0.01"
+                    step="0.01"
+                    value="50"
+                  />
+                  <span class="input-group-text">€</span>
+                </div>
+
+                <div class="row g-2">
+                  <div class="col-6">
+                    <button type="button" id="btn-wallet-deposit" class="btn btn-success btn-sm w-100 fw-semibold py-2">
+                      <i class="bi bi-plus-circle me-1"></i>Ingresar saldo
+                    </button>
+                  </div>
+                  <div class="col-6">
+                    <button type="button" id="btn-wallet-withdraw" class="btn btn-outline-danger btn-sm w-100 fw-semibold py-2">
+                      <i class="bi bi-dash-circle me-1"></i>Retirar saldo
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+          </div>
+
+          <!-- Columna derecha: Editar datos del perfil -->
+          <div class="col-lg-7">
+            <section class="card border shadow-sm rounded-3">
+              <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-1">Editar perfil</h2>
+                <p class="small text-secondary mb-4">Actualiza tu nombre público, correo, biografía o contraseña.</p>
+
+                <form id="profile-edit-form" class="row g-3">
+                  <div class="col-md-6">
+                    <label for="profile-username" class="form-label small fw-semibold">Nombre de usuario</label>
+                    <input type="text" id="profile-username" class="form-control" required />
+                  </div>
+
+                  <div class="col-md-6">
+                    <label for="profile-email" class="form-label small fw-semibold">Correo electrónico</label>
+                    <input type="email" id="profile-email" class="form-control" required />
+                  </div>
+
+                  <div class="col-12">
+                    <label for="profile-avatar-url" class="form-label small fw-semibold">URL del avatar (opcional)</label>
+                    <input type="url" id="profile-avatar-url" class="form-control" placeholder="https://..." />
+                  </div>
+
+                  <div class="col-12">
+                    <label for="profile-bio" class="form-label small fw-semibold">Biografía</label>
+                    <textarea id="profile-bio" class="form-control" rows="3" placeholder="Cuéntales a otros usuarios qué coleccionas o vendes..."></textarea>
+                  </div>
+
+                  <div class="col-12">
+                    <label for="profile-password" class="form-label small fw-semibold">Nueva contraseña (opcional)</label>
+                    <input
+                      type="password"
+                      id="profile-password"
+                      class="form-control"
+                      placeholder="Déjalo vacío para mantener la actual"
+                    />
+                  </div>
+
+                  <div class="col-12 d-flex justify-content-end pt-2">
+                    <button type="submit" class="btn btn-primary fw-semibold px-4">
+                      <i class="bi bi-check2-circle me-1"></i>Guardar cambios
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </section>
+          </div>
+
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer inyectado por JS -->
+    <div id="app-footer"></div>
+
+    <script type="module" src="/src/pages/profile/profile.js"></script>
+  </body>
+</html>

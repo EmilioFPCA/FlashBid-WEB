@@ -62,9 +62,9 @@ export function renderHeader({ activePage = '' } = {}) {
     ? `<a href="/my-auctions.html?new=1" class="btn btn-flash btn-sm text-nowrap">
          <i class="bi bi-plus-lg me-1"></i>Publicar
        </a>
-       <span class="navbar-text text-white-50 small text-nowrap d-none d-xxl-inline">
+       <a href="/profile.html" class="navbar-text text-white text-decoration-none small text-nowrap d-none d-xxl-inline" title="Mi perfil y saldo">
          <i class="bi bi-person-circle me-1"></i>${auth.username}
-       </span>
+       </a>
        <button type="button" class="btn btn-outline-light btn-sm text-nowrap" id="btn-logout">Salir</button>`
     : `<div class="dropdown">
          <button

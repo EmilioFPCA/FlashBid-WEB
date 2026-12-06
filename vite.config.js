@@ -6,6 +6,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
+        auction: resolve(__dirname, 'auction.html'),
+        profile: resolve(__dirname, 'profile.html'),
         landing: resolve(__dirname, 'src/pages/landing/index.html'),
         auth: resolve(__dirname, 'src/pages/auth/index.html'),
         dashboard: resolve(__dirname, 'src/pages/dashboard/index.html'),

@@ -16,6 +16,15 @@ export const auctionService = {
     return Array.isArray(data) ? data : (data?.content ?? []);
   },
 
+  async getAuctionById(id) {
+    return apiFetch(`/auctions/${id}`);
+  },
+
+  async getBidsByAuction(id) {
+    const data = await apiFetch(`/auctions/${id}/bids`);
+    return Array.isArray(data) ? data : (data?.content ?? []);
+  },
+
   async getCategories() {
     const data = await apiFetch('/categories');
     return Array.isArray(data) ? data : (data?.content ?? []);

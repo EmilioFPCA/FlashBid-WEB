@@ -1,4 +1,4 @@
-import{c as A,f as i,a as N}from"./formatters-BUT5mZr9.js";import{a as d}from"./footer-DEM-iwp7.js";const C="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80";function P(t){if(typeof t.remainingSeconds=="number")return Math.max(0,t.remainingSeconds);if(t.endsAt){const a=new Date(t.endsAt).getTime()-Date.now();return Math.max(0,Math.floor(a/1e3))}return 0}function B(t){return`
+import{c as A,f as i,a as N}from"./formatters-BUT5mZr9.js";import{a as d}from"./footer-CNgvdtx5.js";const C="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80";function P(t){if(typeof t.remainingSeconds=="number")return Math.max(0,t.remainingSeconds);if(t.endsAt){const a=new Date(t.endsAt).getTime()-Date.now();return Math.max(0,Math.floor(a/1e3))}return 0}function B(t){return`
     <div class="col">
       <article class="card auction-card h-100 bg-white" data-auction-id="${t.id}">
         <div class="auction-media">

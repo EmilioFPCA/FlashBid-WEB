@@ -8,6 +8,7 @@ import { renderHeader, initHeader } from './components/layout/header.js';
 import { renderFooter } from './components/layout/footer.js';
 import { renderAuctionCard, getRemainingSeconds } from './components/auctionCard.js';
 import { auctionService } from './services/auctionService.js';
+import { wsService } from './services/wsService.js';
 import { auth } from './state/auth.js';
 import { formatCountdown, formatCurrency } from './utils/formatters.js';
 import {
@@ -35,18 +36,27 @@ const state = {
   },
   page: 0,
   countdownTimerId: null,
+  wsClient: null,
 };
 
 // ─── LAYOUT & AUTH SYNC ──────────────────────────────────────────────────────
+
+function syncAdminDebugButton() {
+  const btn = document.getElementById('btn-debug-create-auction');
+  if (!btn) return;
+  btn.classList.toggle('d-none', !auth.isAdmin);
+}
 
 function mountHeader() {
   document.getElementById('app-header').innerHTML = renderHeader({ activePage: 'catalog' });
   initHeader({
     activePage: 'catalog',
     onAuthChange: () => {
+      syncAdminDebugButton();
       renderCatalog();
     },
   });
+  syncAdminDebugButton();
 }
 
 mountHeader();
@@ -72,6 +82,7 @@ async function loadCatalogData() {
     renderCategoryControls();
     renderCatalog();
     startCountdowns();
+    connectCatalogWebSocket();
   } catch (err) {
     renderErrorState(err.message);
     showErrorAlert('Error al cargar el catálogo', err.message);
@@ -521,6 +532,93 @@ document.getElementById('auctions-grid').addEventListener('click', async (e) => 
     } catch (err) {
       showErrorAlert('Error en Watchlist', err.message);
     }
+  }
+});
+
+function connectCatalogWebSocket() {
+  if (state.wsClient) return;
+
+  state.wsClient = wsService.subscribeToCatalog((event) => {
+    const idx = state.auctions.findIndex((a) => Number(a.id) === Number(event.auctionId));
+    if (idx === -1) {
+      if (event.eventType === 'AUCTION_PUBLISHED') {
+        reloadAuctionsOnly();
+      }
+      return;
+    }
+
+    state.auctions[idx] = {
+      ...state.auctions[idx],
+      currentPrice: event.currentPrice,
+      minNextBid: event.minNextBid,
+      bidCount: event.bidCount,
+      winnerUsername: event.winnerUsername,
+      endsAt: event.endsAt,
+      status: event.status,
+    };
+
+    renderCatalog();
+  });
+
+  window.addEventListener('beforeunload', () => {
+    state.wsClient?.deactivate();
+  });
+}
+
+document.getElementById('btn-debug-create-auction')?.addEventListener('click', async (e) => {
+  if (!auth.isAdmin) return;
+  const btn = e.currentTarget;
+  btn.disabled = true;
+
+  const samples = [
+    {
+      title: 'Nintendo 64 Edición Pikachu (Debug 2m)',
+      subtitle: 'Consola original + mando amarillo • Probada',
+      description: 'Subasta flash de 2 minutos generada para probar pujas en vivo, anti-sniping (+10s) y WebSockets.',
+      imageUrl: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=800&q=80',
+      startingPrice: 45,
+    },
+    {
+      title: 'Auriculares Sony WH-1000XM5 (Debug 2m)',
+      subtitle: 'Cancelación de ruido • Caja precintada',
+      description: 'Subasta flash de prueba de 2 minutos para validar pujas en tiempo real.',
+      imageUrl: 'https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=800&q=80',
+      startingPrice: 120,
+    },
+    {
+      title: 'Nike Dunk Low Panda DS (Debug 2m)',
+      subtitle: 'Talla EU 42 • Deadstock original',
+      description: 'Subasta flash de prueba de 2 minutos para validar WebSockets y anti-sniping.',
+      imageUrl: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80',
+      startingPrice: 90,
+    },
+  ];
+
+  const pick = samples[Math.floor(Math.random() * samples.length)];
+  const primaryCatId = state.categories[0]?.id ?? 1;
+  const secondaryCatIds = state.categories.length > 1 ? [state.categories[1].id] : [];
+
+  try {
+    const created = await auctionService.createAuction({
+      title: pick.title,
+      subtitle: pick.subtitle,
+      description: pick.description,
+      imageUrl: pick.imageUrl,
+      startingPrice: pick.startingPrice,
+      durationSeconds: 120,
+      startsAt: null,
+      sellerId: auth.user.id,
+      categoryId: primaryCatId,
+      secondaryCategoryIds: secondaryCatIds,
+    });
+
+    await auctionService.publishAuction(created.id);
+    showSuccessToast(`Subasta #${created.id} publicada (2 min en vivo)`);
+    await reloadAuctionsOnly();
+  } catch (err) {
+    showErrorAlert('No se pudo crear la subasta debug', err.message);
+  } finally {
+    btn.disabled = false;
   }
 });
 

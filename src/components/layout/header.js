@@ -79,7 +79,12 @@ export function renderHeader({ activePage = '' } = {}) {
          <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="authDropdownBtn">
            <li>
              <button type="button" class="dropdown-item text-danger fw-semibold" id="btn-dropdown-debug-login">
-               <i class="bi bi-bug me-2"></i>Login directo (Debug)
+               <i class="bi bi-bug me-2"></i>Login User (Debug)
+             </button>
+           </li>
+           <li>
+             <button type="button" class="dropdown-item text-danger fw-semibold" id="btn-dropdown-debug-admin">
+               <i class="bi bi-shield-lock me-2"></i>Login Admin (Debug)
              </button>
            </li>
            <li><hr class="dropdown-divider"></li>
@@ -160,12 +165,20 @@ export function renderHeader({ activePage = '' } = {}) {
  * @param {Function} [options.onAuthChange]      - Callback llamado tras toggle debug (recibe auth.isLoggedIn).
  */
 export function initHeader({ activePage = '', onAuthChange } = {}) {
-  // ── Login directo desde desplegable (Debug) ──────────────────────────────
+  // ── Login directo desde desplegable (Debug USER / ADMIN) ──────────────────
   document.getElementById('btn-dropdown-debug-login')?.addEventListener('click', () => {
-    authService.loginAsDebug();
+    authService.loginAsDebug('USER');
     document.getElementById('app-header').innerHTML = renderHeader({ activePage });
     initHeader({ activePage, onAuthChange });
     showSuccessToast(`Sesión iniciada como ${auth.username}`);
+    onAuthChange?.(auth.isLoggedIn);
+  });
+
+  document.getElementById('btn-dropdown-debug-admin')?.addEventListener('click', () => {
+    authService.loginAsDebug('ADMIN');
+    document.getElementById('app-header').innerHTML = renderHeader({ activePage });
+    initHeader({ activePage, onAuthChange });
+    showSuccessToast(`Sesión iniciada como ${auth.username} (ADMIN)`);
     onAuthChange?.(auth.isLoggedIn);
   });
 

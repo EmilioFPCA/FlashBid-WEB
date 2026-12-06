@@ -8,6 +8,7 @@ import 'bootstrap/dist/js/bootstrap.bundle.min.js';
 import { renderHeader, initHeader } from '../../components/layout/header.js';
 import { renderFooter } from '../../components/layout/footer.js';
 import { auctionService } from '../../services/auctionService.js';
+import { wsService } from '../../services/wsService.js';
 import { getRemainingSeconds } from '../../components/auctionCard.js';
 import { auth } from '../../state/auth.js';
 import { calculateMinIncrement, formatCountdown, formatCurrency } from '../../utils/formatters.js';
@@ -15,6 +16,7 @@ import {
   FlashSwal,
   showAuthRequiredAlert,
   showErrorAlert,
+  showInfoToast,
   showSuccessToast,
 } from '../../utils/alerts.js';
 
@@ -25,6 +27,7 @@ const state = {
   auction: null,
   bids: [],
   timerId: null,
+  wsClient: null,
 };
 
 function getAuctionIdFromUrl() {
@@ -72,6 +75,7 @@ async function loadAuctionDetail() {
     renderBidsHistory();
     renderSpecsTable();
     startCountdown();
+    connectAuctionWebSocket(auction.id);
   } catch (err) {
     renderError(err.message);
     showErrorAlert('No se pudo cargar la subasta', err.message);
@@ -371,7 +375,51 @@ async function submitBid(amount) {
       amount,
     });
     showSuccessToast(`Puja de ${formatCurrency(amount)} registrada`);
-    await loadAuctionDetail();
+    await function connectAuctionWebSocket(auctionId) {
+  if (state.wsClient) return;
+
+  state.wsClient = wsService.subscribeToAuction(auctionId, (event) => {
+    if (!state.auction) return;
+
+    state.auction = {
+      ...state.auction,
+      currentPrice: event.currentPrice,
+      minNextBid: event.minNextBid,
+      bidCount: event.bidCount,
+      winnerUsername: event.winnerUsername,
+      endsAt: event.endsAt,
+      status: event.status,
+    };
+
+    if (event.latestBid) {
+      const alreadyExists = state.bids.some((b) => b.id === event.latestBid.id);
+      if (!alreadyExists) {
+        state.bids = [event.latestBid, ...state.bids];
+      }
+    }
+
+    renderAuctionDetail();
+    renderBidsHistory();
+
+    // Efecto visual de destello sobre el precio al recibir una puja en vivo
+    const priceEl = document.getElementById('detail-current-price');
+    if (priceEl) {
+      priceEl.classList.remove('animate__animated', 'animate__flash');
+      void priceEl.offsetWidth;
+      priceEl.classList.add('animate__animated', 'animate__flash');
+    }
+
+    if (event.extendedAntiSniping) {
+      showInfoToast('¡Anti-sniping activado! +10 segundos añadidos');
+    }
+  });
+
+  window.addEventListener('beforeunload', () => {
+    state.wsClient?.deactivate();
+  });
+}
+
+loadAuctionDetail();
   } catch (err) {
     showErrorAlert('No se pudo realizar la puja', err.message);
   }
@@ -405,5 +453,49 @@ document.getElementById('btn-detail-watchlist')?.addEventListener('click', async
     showErrorAlert('Error en Watchlist', err.message);
   }
 });
+
+function connectAuctionWebSocket(auctionId) {
+  if (state.wsClient) return;
+
+  state.wsClient = wsService.subscribeToAuction(auctionId, (event) => {
+    if (!state.auction) return;
+
+    state.auction = {
+      ...state.auction,
+      currentPrice: event.currentPrice,
+      minNextBid: event.minNextBid,
+      bidCount: event.bidCount,
+      winnerUsername: event.winnerUsername,
+      endsAt: event.endsAt,
+      status: event.status,
+    };
+
+    if (event.latestBid) {
+      const alreadyExists = state.bids.some((b) => b.id === event.latestBid.id);
+      if (!alreadyExists) {
+        state.bids = [event.latestBid, ...state.bids];
+      }
+    }
+
+    renderAuctionDetail();
+    renderBidsHistory();
+
+    // Efecto visual de destello sobre el precio al recibir una puja en vivo
+    const priceEl = document.getElementById('detail-current-price');
+    if (priceEl) {
+      priceEl.classList.remove('animate__animated', 'animate__flash');
+      void priceEl.offsetWidth;
+      priceEl.classList.add('animate__animated', 'animate__flash');
+    }
+
+    if (event.extendedAntiSniping) {
+      showInfoToast('¡Anti-sniping activado! +10 segundos añadidos');
+    }
+  });
+
+  window.addEventListener('beforeunload', () => {
+    state.wsClient?.deactivate();
+  });
+}
 
 loadAuctionDetail();

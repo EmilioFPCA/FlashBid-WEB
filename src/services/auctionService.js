@@ -30,6 +30,19 @@ export const auctionService = {
     return Array.isArray(data) ? data : (data?.content ?? []);
   },
 
+  async createAuction(payload) {
+    return apiFetch('/auctions', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async publishAuction(id) {
+    return apiFetch(`/auctions/${id}/publish`, {
+      method: 'PATCH',
+    });
+  },
+
   async placeBid(auctionId, { bidderId, amount }) {
     return apiFetch(`/auctions/${auctionId}/bids`, {
       method: 'POST',

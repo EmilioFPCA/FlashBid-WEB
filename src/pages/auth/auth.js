@@ -24,6 +24,41 @@ if (params.get('tab') === 'register') {
   }
 }
 
+const REGISTER_DRAFT_KEY = 'flashbid_register_draft';
+
+// Restaurar borrador de registro si el usuario vuelve desde términos de uso
+const savedDraft = (() => {
+  try {
+    return JSON.parse(sessionStorage.getItem(REGISTER_DRAFT_KEY) || 'null');
+  } catch {
+    return null;
+  }
+})();
+
+if (savedDraft) {
+  const uEl = document.getElementById('register-username');
+  const eEl = document.getElementById('register-email');
+  const tEl = document.getElementById('register-terms');
+  if (uEl && savedDraft.username) uEl.value = savedDraft.username;
+  if (eEl && savedDraft.email) eEl.value = savedDraft.email;
+  if (tEl && typeof savedDraft.terms === 'boolean') tEl.checked = savedDraft.terms;
+}
+
+function saveRegisterDraft() {
+  sessionStorage.setItem(
+    REGISTER_DRAFT_KEY,
+    JSON.stringify({
+      username: document.getElementById('register-username')?.value || '',
+      email: document.getElementById('register-email')?.value || '',
+      terms: Boolean(document.getElementById('register-terms')?.checked),
+    })
+  );
+}
+
+document.getElementById('register-username')?.addEventListener('input', saveRegisterDraft);
+document.getElementById('register-email')?.addEventListener('input', saveRegisterDraft);
+document.getElementById('register-terms')?.addEventListener('change', saveRegisterDraft);
+
 // ── LOGIN REAL ───────────────────────────────────────────────────────────────
 document.getElementById('login-form')?.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -78,6 +113,7 @@ document.getElementById('register-form')?.addEventListener('submit', async (e) =
   submitBtn.disabled = true;
   try {
     const session = await authService.register({ username, email, password });
+    sessionStorage.removeItem(REGISTER_DRAFT_KEY);
     await showSuccessToast(`Cuenta creada. ¡Bienvenido, @${session.user.username}!`);
     window.location.href = '/src/pages/dashboard/index.html';
   } catch (err) {

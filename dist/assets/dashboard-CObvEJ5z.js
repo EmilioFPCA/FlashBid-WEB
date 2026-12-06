@@ -1,4 +1,4 @@
-var Go=Object.defineProperty;var Ko=(i,t,e)=>t in i?Go(i,t,{enumerable:!0,configurable:!0,writable:!0,value:e}):i[t]=e;var M=(i,t,e)=>Ko(i,typeof t!="symbol"?t+"":t,e);import{r as Jo,e as Vn,a as ot,c as Mi,s as Ke,F as Wn,d as Qo,i as Zo}from"./footer-DgzcSkVY.js";import"./bootstrap.bundle.min-CXFAmCGV.js";import{a as Xt,g as Lt,r as wi,b as ta}from"./auctionCard-kkhDiCzg.js";import{f as we}from"./formatters-BUT5mZr9.js";/*!
+var Go=Object.defineProperty;var Ko=(i,t,e)=>t in i?Go(i,t,{enumerable:!0,configurable:!0,writable:!0,value:e}):i[t]=e;var M=(i,t,e)=>Ko(i,typeof t!="symbol"?t+"":t,e);import{r as Jo,e as Vn,a as ot,c as Mi,s as Ke,F as Wn,d as Qo,i as Zo}from"./footer-C6uk6b1w.js";import"./bootstrap.bundle.min-CXFAmCGV.js";import{a as Xt,g as Lt,r as wi,b as ta}from"./auctionCard-D7h5FYa5.js";import{f as we}from"./formatters-BUT5mZr9.js";/*!
  * @kurkle/color v0.6.6
  * https://github.com/kurkle/color#readme
  * (c) 2026 Jukka Kurkela

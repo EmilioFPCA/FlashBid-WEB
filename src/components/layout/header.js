@@ -31,7 +31,7 @@ export function renderHeader({ activePage = '' } = {}) {
     { id: 'catalog',     href: '/index.html',                    icon: 'bi-grid',        label: 'Catálogo',      protected: false },
     { id: 'my-bids',     href: '/my-bids.html',                   icon: 'bi-hammer',      label: 'Mis Pujas',     protected: true  },
     { id: 'my-auctions', href: '/my-auctions.html',               icon: 'bi-tag',         label: 'Mis Subastas',  protected: true  },
-    { id: 'watchlist',   href: '/watchlist.html',                  icon: 'bi-heart',       label: 'Watchlist',     protected: true, badge: '2' },
+    { id: 'watchlist',   href: '/watchlist.html',                  icon: 'bi-heart',       label: 'Watchlist',     protected: true  },
     { id: 'admin',       href: '/admin.html',                      icon: 'bi-shield-lock', label: 'Admin',         protected: true  },
   ];
 
@@ -79,12 +79,17 @@ export function renderHeader({ activePage = '' } = {}) {
          <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="authDropdownBtn">
            <li>
              <button type="button" class="dropdown-item text-danger fw-semibold" id="btn-dropdown-debug-login">
-               <i class="bi bi-bug me-2"></i>Login User (Debug)
+               <i class="bi bi-bug me-2"></i>Login User 1 (@andres_dev)
+             </button>
+           </li>
+           <li>
+             <button type="button" class="dropdown-item text-danger fw-semibold" id="btn-dropdown-debug-login-2">
+               <i class="bi bi-bug me-2"></i>Login User 2 (@dev_marta)
              </button>
            </li>
            <li>
              <button type="button" class="dropdown-item text-danger fw-semibold" id="btn-dropdown-debug-admin">
-               <i class="bi bi-shield-lock me-2"></i>Login Admin (Debug)
+               <i class="bi bi-shield-lock me-2"></i>Login Admin (@admin)
              </button>
            </li>
            <li><hr class="dropdown-divider"></li>
@@ -168,6 +173,14 @@ export function initHeader({ activePage = '', onAuthChange } = {}) {
   // ── Login directo desde desplegable (Debug USER / ADMIN) ──────────────────
   document.getElementById('btn-dropdown-debug-login')?.addEventListener('click', () => {
     authService.loginAsDebug('USER');
+    document.getElementById('app-header').innerHTML = renderHeader({ activePage });
+    initHeader({ activePage, onAuthChange });
+    showSuccessToast(`Sesión iniciada como ${auth.username}`);
+    onAuthChange?.(auth.isLoggedIn);
+  });
+
+  document.getElementById('btn-dropdown-debug-login-2')?.addEventListener('click', () => {
+    authService.loginAsDebug('USER2');
     document.getElementById('app-header').innerHTML = renderHeader({ activePage });
     initHeader({ activePage, onAuthChange });
     showSuccessToast(`Sesión iniciada como ${auth.username}`);

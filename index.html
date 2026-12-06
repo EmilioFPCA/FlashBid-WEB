@@ -106,9 +106,9 @@
               <div class="mb-3">
                 <label for="filter-status" class="form-label small fw-semibold text-secondary">Estado</label>
                 <select id="filter-status" class="form-select form-select-sm">
-                  <option value="ACTIVE" selected>En directo (ACTIVE)</option>
+                  <option value="" selected>Todas</option>
+                  <option value="ACTIVE">En directo (ACTIVE)</option>
                   <option value="ENDED">Finalizadas (ENDED)</option>
-                  <option value="">Todas</option>
                 </select>
               </div>
 
@@ -150,6 +150,7 @@
                 <label for="sort-select" class="small text-secondary text-nowrap mb-0">Ordenar:</label>
                 <select id="sort-select" class="form-select form-select-sm" style="width: auto;">
                   <option value="endsAt_asc" selected>Terminan antes</option>
+                  <option value="newest">Más nuevas</option>
                   <option value="price_asc">Menor precio</option>
                   <option value="price_desc">Mayor precio</option>
                   <option value="bids_desc">Más pujas</option>

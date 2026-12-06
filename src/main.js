@@ -12,6 +12,7 @@ import { wsService } from './services/wsService.js';
 import { auth } from './state/auth.js';
 import { formatCountdown, formatCurrency } from './utils/formatters.js';
 import {
+  FlashSwal,
   showAuthRequiredAlert,
   showErrorAlert,
   showSuccessToast,
@@ -24,7 +25,7 @@ const state = {
   categories: [],
   categoryQuery: '',
   filters: {
-    status: 'ACTIVE',
+    status: '',
     primaryCategoryId: '',
     secondaryCategoryIds: new Set(),
     search: '',
@@ -224,8 +225,29 @@ function getFilteredAndSortedAuctions() {
     return true;
   });
 
+  const isEnded = (a) => a.status === 'ENDED' || getRemainingSeconds(a) <= 0;
+  const createdTs = (a) => (a.createdAt ? new Date(a.createdAt).getTime() : 0);
+  const endsTs = (a) => (a.endsAt ? new Date(a.endsAt).getTime() : 0);
+
+  const searchTerm = state.filters.search.trim().toLowerCase();
+  const relevanceScore = (a) => {
+    if (!searchTerm) return 0;
+    let score = isEnded(a) ? 0 : 100;
+    const title = (a.title || '').toLowerCase();
+    const subtitle = (a.subtitle || '').toLowerCase();
+    const cat = (a.categoryName || '').toLowerCase();
+    if (title.startsWith(searchTerm)) score += 60;
+    else if (title.includes(searchTerm)) score += 35;
+    if (subtitle.includes(searchTerm) || cat.includes(searchTerm)) score += 15;
+    return score;
+  };
+
   const sorted = [...filtered];
   switch (state.filters.sort) {
+    case 'newest':
+      // Mezcla activas y finalizadas por orden cronológico (más nuevas primero)
+      sorted.sort((a, b) => createdTs(b) - createdTs(a));
+      break;
     case 'price_asc':
       sorted.sort((a, b) => Number(a.currentPrice ?? 0) - Number(b.currentPrice ?? 0));
       break;
@@ -237,7 +259,18 @@ function getFilteredAndSortedAuctions() {
       break;
     case 'endsAt_asc':
     default:
-      sorted.sort((a, b) => getRemainingSeconds(a) - getRemainingSeconds(b));
+      sorted.sort((a, b) => {
+        if (searchTerm) {
+          const diffRel = relevanceScore(b) - relevanceScore(a);
+          if (diffRel !== 0) return diffRel;
+        }
+        const aEnded = isEnded(a);
+        const bEnded = isEnded(b);
+        // Activas que están acabando primero; finalizadas después (más recientes primero)
+        if (aEnded !== bEnded) return aEnded ? 1 : -1;
+        if (aEnded && bEnded) return endsTs(b) - endsTs(a);
+        return getRemainingSeconds(a) - getRemainingSeconds(b);
+      });
       break;
   }
 
@@ -447,7 +480,7 @@ document.getElementById('btn-apply-filters').addEventListener('click', () => {
 
 document.getElementById('btn-clear-filters').addEventListener('click', () => {
   state.filters = {
-    status: 'ACTIVE',
+    status: '',
     primaryCategoryId: '',
     secondaryCategoryIds: new Set(),
     search: '',
@@ -458,7 +491,7 @@ document.getElementById('btn-clear-filters').addEventListener('click', () => {
     sort: 'endsAt_asc',
   };
   document.getElementById('catalog-search-input').value = '';
-  document.getElementById('filter-status').value = 'ACTIVE';
+  document.getElementById('filter-status').value = '';
   document.getElementById('filter-min-price').value = '';
   document.getElementById('filter-max-price').value = '';
   document.getElementById('filter-ending-soon').checked = false;
@@ -498,6 +531,24 @@ document.getElementById('auctions-grid').addEventListener('click', async (e) => 
 
     const auctionId = Number(bidBtn.dataset.auctionId);
     const amount = Number(bidBtn.dataset.bidAmount);
+    const auction = state.auctions.find((a) => Number(a.id) === auctionId);
+    const isLeading =
+      auction &&
+      ((auction.winnerId != null && Number(auction.winnerId) === Number(auth.user?.id)) ||
+        (auction.winnerUsername && auction.winnerUsername === auth.user?.username));
+
+    if (isLeading) {
+      const res = await FlashSwal.fire({
+        icon: 'warning',
+        title: 'Ya vas ganando esta subasta',
+        text: `¿Seguro que quieres subir tu propia puja a ${formatCurrency(amount)}?`,
+        showCancelButton: true,
+        confirmButtonText: 'Sí, pujar',
+        cancelButtonText: 'Cancelar',
+      });
+      if (!res.isConfirmed) return;
+    }
+
     bidBtn.disabled = true;
 
     try {

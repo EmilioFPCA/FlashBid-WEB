@@ -50,9 +50,31 @@ export const auctionService = {
     });
   },
 
+  async getBidsByUser(userId) {
+    const data = await apiFetch(`/users/${userId}/bids`);
+    return Array.isArray(data) ? data : (data?.content ?? []);
+  },
+
+  async getAuctionsBySeller(userId, status = '') {
+    const qs = status ? `?status=${encodeURIComponent(status)}` : '';
+    const data = await apiFetch(`/users/${userId}/auctions${qs}`);
+    return Array.isArray(data) ? data : (data?.content ?? []);
+  },
+
+  async getWatchlist(userId) {
+    const data = await apiFetch(`/users/${userId}/watchlist`);
+    return Array.isArray(data) ? data : (data?.content ?? []);
+  },
+
   async addToWatchlist(userId, auctionId) {
     return apiFetch(`/users/${userId}/watchlist/${auctionId}`, {
       method: 'POST',
+    });
+  },
+
+  async removeFromWatchlist(userId, auctionId) {
+    return apiFetch(`/users/${userId}/watchlist/${auctionId}`, {
+      method: 'DELETE',
     });
   },
 };

@@ -10,13 +10,12 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="/assets/main-BpiS5X4U.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/footer-CNgvdtx5.js">
+    <script type="module" crossorigin src="/assets/main-DJA58fJz.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/footer-aNtv33tv.js">
     <link rel="modulepreload" crossorigin href="/assets/bootstrap.bundle.min-CXFAmCGV.js">
-    <link rel="modulepreload" crossorigin href="/assets/formatters-BUT5mZr9.js">
-    <link rel="modulepreload" crossorigin href="/assets/auctionCard-DbtGYxSg.js">
-    <link rel="modulepreload" crossorigin href="/assets/api-B4EbARWc.js">
-    <link rel="modulepreload" crossorigin href="/assets/wsService-DuTITw7F.js">
+    <link rel="modulepreload" crossorigin href="/assets/formatters-kpe1OhCA.js">
+    <link rel="modulepreload" crossorigin href="/assets/auctionCard-Bn7Olj1V.js">
+    <link rel="modulepreload" crossorigin href="/assets/wsService-DebCpgMW.js">
     <link rel="stylesheet" crossorigin href="/assets/footer-DuO0sBYn.css">
   </head>
   <body class="d-flex flex-column min-vh-100">
@@ -114,9 +113,9 @@
               <div class="mb-3">
                 <label for="filter-status" class="form-label small fw-semibold text-secondary">Estado</label>
                 <select id="filter-status" class="form-select form-select-sm">
-                  <option value="ACTIVE" selected>En directo (ACTIVE)</option>
+                  <option value="" selected>Todas</option>
+                  <option value="ACTIVE">En directo (ACTIVE)</option>
                   <option value="ENDED">Finalizadas (ENDED)</option>
-                  <option value="">Todas</option>
                 </select>
               </div>
 
@@ -158,6 +157,7 @@
                 <label for="sort-select" class="small text-secondary text-nowrap mb-0">Ordenar:</label>
                 <select id="sort-select" class="form-select form-select-sm" style="width: auto;">
                   <option value="endsAt_asc" selected>Terminan antes</option>
+                  <option value="newest">Más nuevas</option>
                   <option value="price_asc">Menor precio</option>
                   <option value="price_desc">Mayor precio</option>
                   <option value="bids_desc">Más pujas</option>

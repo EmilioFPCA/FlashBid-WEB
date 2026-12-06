@@ -108,12 +108,6 @@ export function renderAuctionCard(auction) {
 
   const progressBarClass = isEnded ? 'bg-secondary' : isCritical ? 'bg-danger' : 'bg-primary';
 
-  const snipingPill = isCritical
-    ? `<span class="badge auction-sniping-pill">
-         <i class="bi bi-shield-fill-check text-warning me-1"></i>Anti-sniping +10s activo
-       </span>`
-    : '';
-
   const isOwner = auth.isLoggedIn && auction.sellerId != null && Number(auction.sellerId) === Number(auth.user?.id);
   const canQuickBid = auth.isLoggedIn && !isOwner && !isEnded;
 
@@ -159,7 +153,6 @@ export function renderAuctionCard(auction) {
               LOT #${String(auction.id).padStart(3, '0')}
             </span>
           </div>
-          ${snipingPill}
         </div>
 
         <div class="progress auction-progress" role="progressbar" aria-label="Tiempo restante">

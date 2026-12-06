@@ -199,44 +199,82 @@ function renderBidControls() {
         <i class="bi bi-trophy-fill me-1"></i><strong>¡Vas ganando!</strong> Tu puja es la más alta ahora mismo.
       </div>` : ''}
 
+    <div class="small text-secondary mb-1">Sumar rápidamente a tu puja:</div>
     <div class="row g-2 mb-2">
       <div class="col-4">
         <button type="button" class="btn btn-outline-primary btn-sm w-100 font-mono-tabular fw-semibold"
-          data-detail-quick-bid="${minNextBid.toFixed(2)}">
+          data-detail-add-inc="${minInc.toFixed(2)}">
           +${formatCurrency(minInc)}
         </button>
       </div>
       <div class="col-4">
         <button type="button" class="btn btn-outline-primary btn-sm w-100 font-mono-tabular fw-semibold"
-          data-detail-quick-bid="${(currentPrice + minInc * 2).toFixed(2)}">
+          data-detail-add-inc="${(minInc * 2).toFixed(2)}">
           +${formatCurrency(minInc * 2)}
         </button>
       </div>
       <div class="col-4">
         <button type="button" class="btn btn-flash btn-sm w-100 font-mono-tabular"
-          data-detail-quick-bid="${(currentPrice + minInc * 5).toFixed(2)}">
+          data-detail-add-inc="${(minInc * 5).toFixed(2)}">
           +${formatCurrency(minInc * 5)}
         </button>
       </div>
     </div>
 
-    <form id="detail-bid-form" class="d-grid gap-2">
+    <form id="detail-bid-form" class="d-grid gap-2" novalidate>
       <div class="input-group">
         <input
           type="number"
           id="detail-custom-bid-input"
           class="form-control font-mono-tabular fw-bold"
           step="0.01"
-          min="${minNextBid.toFixed(2)}"
           value="${minNextBid.toFixed(2)}"
-          required
         />
         <span class="input-group-text">€</span>
       </div>
+
+      <!-- Desglose en vivo: precio actual + incremento = total -->
+      <div id="detail-bid-breakdown" class="bg-light border rounded-2 px-3 py-2 small d-flex flex-wrap justify-content-between align-items-center gap-1"></div>
+
       <button type="submit" class="btn btn-primary btn-ebay-bid fw-bold">
         <i class="bi bi-hammer me-1"></i>Pujar ahora
       </button>
     </form>`;
+
+  updateBidBreakdown();
+}
+
+function updateBidBreakdown() {
+  const a = state.auction;
+  const input = document.getElementById('detail-custom-bid-input');
+  const box = document.getElementById('detail-bid-breakdown');
+  if (!a || !input || !box) return;
+
+  const currentPrice = Number(a.currentPrice ?? a.startingPrice ?? 0);
+  const minInc = calculateMinIncrement(Number(a.startingPrice ?? 0));
+  const minNextBid = Number(a.minNextBid ?? (currentPrice + minInc));
+  const entered = Number(input.value);
+
+  if (Number.isNaN(entered) || entered <= 0) {
+    box.innerHTML = `<span class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>Introduce un importe válido (mín. ${formatCurrency(minNextBid)})</span>`;
+    return;
+  }
+
+  const diff = entered - currentPrice;
+  const isValid = entered >= minNextBid;
+
+  if (!isValid) {
+    box.innerHTML = `
+      <span class="text-danger">
+        <i class="bi bi-exclamation-circle me-1"></i>Mínimo permitido: <strong class="font-mono-tabular">${formatCurrency(minNextBid)}</strong>
+      </span>`;
+    return;
+  }
+
+  box.innerHTML = `
+    <span class="text-secondary">Actual: <strong class="font-mono-tabular text-dark">${formatCurrency(currentPrice)}</strong></span>
+    <span class="text-success fw-semibold font-mono-tabular">+${formatCurrency(Math.max(0, diff))}</span>
+    <span class="text-primary-brand fw-bold font-mono-tabular">= ${formatCurrency(entered)}</span>`;
 }
 
 // ─── HISTORIAL Y ESPECIFICACIONES ────────────────────────────────────────────
@@ -325,7 +363,7 @@ function updateCountdownUI() {
     statusPill.textContent = 'FINALIZADA';
   } else {
     countdownEl.textContent = formatCountdown(rem);
-    labelEl.textContent = isCritical ? '¡ÚLTIMOS SEGUNDOS! (+10s ANTI-SNIPING)' : 'SUBASTA EN DIRECTO';
+    labelEl.textContent = isCritical ? '¡ÚLTIMOS SEGUNDOS!' : 'SUBASTA EN DIRECTO';
     const pct = Math.min(100, Math.max(4, Math.round((rem / total) * 100)));
     barEl.style.width = `${pct}%`;
 
@@ -426,16 +464,42 @@ loadAuctionDetail();
 }
 
 document.getElementById('detail-bid-controls').addEventListener('click', (e) => {
-  const btn = e.target.closest('[data-detail-quick-bid]');
-  if (!btn) return;
-  submitBid(Number(btn.dataset.detailQuickBid));
+  const btn = e.target.closest('[data-detail-add-inc]');
+  if (!btn || !state.auction) return;
+  const inc = Number(btn.dataset.detailAddInc);
+  const currentPrice = Number(state.auction.currentPrice ?? state.auction.startingPrice ?? 0);
+  const input = document.getElementById('detail-custom-bid-input');
+  if (input) {
+    input.value = (currentPrice + inc).toFixed(2);
+    updateBidBreakdown();
+  }
+});
+
+document.getElementById('detail-bid-controls').addEventListener('input', (e) => {
+  if (e.target.id === 'detail-custom-bid-input') {
+    updateBidBreakdown();
+  }
 });
 
 document.getElementById('detail-bid-controls').addEventListener('submit', (e) => {
   if (e.target.id !== 'detail-bid-form') return;
   e.preventDefault();
   const input = document.getElementById('detail-custom-bid-input');
-  submitBid(Number(input.value));
+  const amount = Number(input.value);
+  const a = state.auction;
+  const currentPrice = Number(a.currentPrice ?? a.startingPrice ?? 0);
+  const minInc = calculateMinIncrement(Number(a.startingPrice ?? 0));
+  const minNextBid = Number(a.minNextBid ?? (currentPrice + minInc));
+
+  if (Number.isNaN(amount) || amount < minNextBid) {
+    showErrorAlert(
+      'Importe insuficiente',
+      `Tu puja debe ser de al menos ${formatCurrency(minNextBid)} (actual: ${formatCurrency(currentPrice)} + incremento mínimo: ${formatCurrency(minInc)}).`
+    );
+    return;
+  }
+
+  submitBid(amount);
 });
 
 document.getElementById('btn-detail-watchlist')?.addEventListener('click', async (e) => {

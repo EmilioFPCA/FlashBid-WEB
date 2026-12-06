@@ -76,22 +76,30 @@ export const authService = {
 
   /**
    * Simula un login rápido para el botón de debug en desarrollo.
-   * @param {'USER'|'ADMIN'} [role='USER']
+   * @param {'USER'|'USER2'|'ADMIN'} [profile='USER']
    */
-  loginAsDebug(role = 'USER') {
-    const user = role === 'ADMIN'
-      ? {
-          id: 1,
-          username: 'admin',
-          email: 'admin@flashbid.es',
-          role: 'ADMIN',
-        }
-      : {
-          id: 2,
-          username: 'andres_dev',
-          email: 'andres@flashbid.es',
-          role: 'USER',
-        };
+  loginAsDebug(profile = 'USER') {
+    const profiles = {
+      ADMIN: {
+        id: 1,
+        username: 'admin',
+        email: 'admin@flashbid.es',
+        role: 'ADMIN',
+      },
+      USER: {
+        id: 2,
+        username: 'andres_dev',
+        email: 'andres@flashbid.es',
+        role: 'USER',
+      },
+      USER2: {
+        id: 3,
+        username: 'dev_marta',
+        email: 'marta@flashbid.es',
+        role: 'USER',
+      },
+    };
+    const user = profiles[profile] ?? profiles.USER;
     const token = buildMockJwt({ sub: user.email, role: user.role });
     auth.setSession({ token, user });
     return { token, user };

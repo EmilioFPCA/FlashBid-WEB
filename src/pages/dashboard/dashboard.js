@@ -10,249 +10,179 @@ import Chart from 'chart.js/auto';
 import { renderHeader, initHeader } from '../../components/layout/header.js';
 import { renderFooter } from '../../components/layout/footer.js';
 import { auth } from '../../state/auth.js';
-import { FlashSwal, showInfoToast } from '../../utils/alerts.js';
+import { auctionService } from '../../services/auctionService.js';
+import { FlashSwal, showErrorAlert, showInfoToast, showSuccessToast } from '../../utils/alerts.js';
 import { formatCurrency } from '../../utils/formatters.js';
-import { renderAuctionCard } from '../../components/auctionCard.js';
-import { renderDraftCard } from '../../components/auctionCard.js';
+import { renderAuctionCard, renderDraftCard, getRemainingSeconds } from '../../components/auctionCard.js';
 
 const MODE_STORAGE_KEY = 'flashbid_dashboard_mode';
+const DEFAULT_IMG =
+  'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=200&q=80';
 
 let activityChartInstance = null;
 let distributionChartInstance = null;
 
-// ─── MOCK AUCTIONS (Modo Comprador: en las que estás pujando) ─────────────────
-const MOCK_BUYER_AUCTIONS = [
-  {
-    id: 91,
-    title: 'Air Jordan 1 Retro High OG',
-    subtitle: 'Talla EU 43 • Caja original precintada',
-    category: 'Sneakers',
-    startingPrice: 200,
-    currentPrice: 248,
-    bidCount: 24,
-    leaderUsername: '@tu_usuario',
-    remainingSeconds: 42,
-    totalSeconds: 600,
-    imageUrl: 'https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 92,
-    title: 'Teclado Mecánico Keychron Q1 Pro',
-    subtitle: 'Switches Brown • Layout ISO Español',
-    category: 'Tecnología',
-    startingPrice: 15,
-    currentPrice: 28.5,
-    bidCount: 19,
-    leaderUsername: '@dev_marta',
-    remainingSeconds: 195,
-    totalSeconds: 900,
-    imageUrl: 'https://images.unsplash.com/photo-1595225476474-87563907a212?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 94,
-    title: 'Vinilo Edición Limitada Daft Punk',
-    subtitle: 'Random Access Memories • Doble LP',
-    category: 'Coleccionismo',
-    startingPrice: 12,
-    currentPrice: 19,
-    bidCount: 11,
-    leaderUsername: '@tu_usuario',
-    remainingSeconds: 370,
-    totalSeconds: 600,
-    imageUrl: 'https://images.unsplash.com/photo-1603048588665-791ca8aea617?auto=format&fit=crop&w=800&q=80',
-  },
-];
+const state = {
+  mode: 'BUYER',
+  historyFilter: 'ALL', // 'ALL' | 'BIDS' | 'PURCHASES'
+  allAuctions: [],
+  userBids: [],
+  sellerAuctions: [],
+  watchlist: [],
+};
 
-// MOCK Auctions recomendadas (Modo Comprador)
-const MOCK_RECOMMENDED_AUCTIONS = [
-  {
-    id: 95,
-    title: 'Nike Dunk Low Panda DS',
-    subtitle: 'US 10 • Deadstock precintado',
-    category: 'Sneakers',
-    startingPrice: 95,
-    currentPrice: 95,
-    bidCount: 0,
-    leaderUsername: '—',
-    remainingSeconds: 660,
-    totalSeconds: 900,
-    imageUrl: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 96,
-    title: 'Objetivo Canon 50mm f/1.4',
-    subtitle: 'EF mount • Estado impecable',
-    category: 'Fotografía',
-    startingPrice: 110,
-    currentPrice: 110,
-    bidCount: 0,
-    leaderUsername: '—',
-    remainingSeconds: 840,
-    totalSeconds: 900,
-    imageUrl: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 97,
-    title: 'Ratón Logitech G Pro X Superlight',
-    subtitle: 'Blanco • Precintado de fábrica',
-    category: 'Tecnología',
-    startingPrice: 45,
-    currentPrice: 51,
-    bidCount: 7,
-    leaderUsername: '@gamer99',
-    remainingSeconds: 480,
-    totalSeconds: 600,
-    imageUrl: 'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&w=800&q=80',
-  },
-];
+// ─── HEADER & FOOTER ─────────────────────────────────────────────────────────
 
-// MOCK Auctions (Modo Vendedor: tus salas activas)
-const MOCK_SELLER_ACTIVE_AUCTIONS = [
-  {
-    id: 93,
-    title: 'Cámara Analógica Canon AE-1',
-    subtitle: 'Objetivo 50mm f/1.8 • Revisada',
-    category: 'Fotografía',
-    startingPrice: 90,
-    currentPrice: 112.5,
-    bidCount: 14,
-    leaderUsername: '@analog_luis',
-    remainingSeconds: 260,
-    totalSeconds: 900,
-    imageUrl: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 98,
-    title: 'Monitor LG UltraGear 27"',
-    subtitle: '1440p 144Hz • IPS • Incluye cable DP',
-    category: 'Tecnología',
-    startingPrice: 160,
-    currentPrice: 185,
-    bidCount: 9,
-    leaderUsername: '@setup_pro',
-    remainingSeconds: 590,
-    totalSeconds: 900,
-    imageUrl: 'https://images.unsplash.com/photo-1547119957-637f8679db1e?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 99,
-    title: 'Cascos Sony WH-1000XM5',
-    subtitle: 'ANC • Negro • Sin estrenar',
-    category: 'Tecnología',
-    startingPrice: 160,
-    currentPrice: 160,
-    bidCount: 0,
-    leaderUsername: '—',
-    remainingSeconds: 730,
-    totalSeconds: 900,
-    imageUrl: 'https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=800&q=80',
-  },
-];
+function mountHeader() {
+  document.getElementById('app-header').innerHTML = renderHeader({ activePage: 'dashboard' });
+  initHeader({
+    activePage: 'dashboard',
+    onAuthChange: () => {
+      loadDashboardData();
+    },
+  });
+}
 
-// MOCK Borradores (Modo Vendedor: DRAFT, sin timer real)
-const MOCK_SELLER_DRAFTS = [
-  {
-    id: 100,
-    title: 'iPad Air M1 64GB',
-    subtitle: 'Gris espacial • Funda incluida',
-    category: 'Tecnología',
-    startingPrice: 320,
-    imageUrl: 'https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 101,
-    title: 'Zapatillas Salomon XT-6',
-    subtitle: 'EU 42 • Colorway Lunar Rock',
-    category: 'Sneakers',
-    startingPrice: 80,
-    imageUrl: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 102,
-    title: 'Micrófono Shure MV7',
-    subtitle: 'Color negro • Cable XLR+USB',
-    category: 'Tecnología',
-    startingPrice: 140,
-    imageUrl: 'https://images.unsplash.com/photo-1598550473359-433fc3e38028?auto=format&fit=crop&w=800&q=80',
-  },
-];
+mountHeader();
+document.getElementById('app-footer').innerHTML = renderFooter();
 
-// MOCK Historial reciente (Modo Comprador)
-const MOCK_BUYER_HISTORY = [
-  {
-    auctionId: 91,
-    title: 'Air Jordan 1 Retro High OG',
-    category: 'Sneakers',
-    myBid: 248,
-    status: 'WINNING',
-    when: 'Hace 2 min',
-    imageUrl: 'https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=200&q=80',
-  },
-  {
-    auctionId: 92,
-    title: 'Teclado Mecánico Keychron Q1 Pro',
-    category: 'Tecnología',
-    myBid: 26,
-    status: 'OUTBID',
-    when: 'Hace 8 min',
-    imageUrl: 'https://images.unsplash.com/photo-1595225476474-87563907a212?auto=format&fit=crop&w=200&q=80',
-  },
-  {
-    auctionId: 84,
-    title: 'Casio G-Shock Edición Limitada',
-    category: 'Coleccionismo',
-    myBid: 115,
-    status: 'WON',
-    when: 'Ayer, 21:40',
-    imageUrl: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=200&q=80',
-  },
-  {
-    auctionId: 79,
-    title: 'Auriculares Sony WH-1000XM4',
-    category: 'Tecnología',
-    myBid: 165,
-    status: 'WON',
-    when: 'Hace 3 días',
-    imageUrl: 'https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=200&q=80',
-  },
-];
+// ─── CARGA DE DATOS REALES DESDE API ─────────────────────────────────────────
 
-// ─── MOCK DASHBOARD (KPIs + datos de gráficos por modo) ──────────────────────
-const MOCK_DASHBOARD = {
-  BUYER: {
+async function loadDashboardData() {
+  if (!auth.isLoggedIn || !auth.user?.id) {
+    document.getElementById('kpi-grid').innerHTML = '';
+    document.getElementById('lists-grid').innerHTML = `
+      <div class="col-12">
+        <div class="card border shadow-sm rounded-3 p-5 text-center">
+          <div class="text-primary-brand fs-2 mb-2"><i class="bi bi-person-lock"></i></div>
+          <h2 class="h5 fw-bold mb-1">Inicia sesión para ver tu Dashboard</h2>
+          <p class="small text-secondary mb-3">Necesitas una cuenta activa para consultar tus pujas, ventas y favoritos.</p>
+          <div><a href="/src/pages/auth/index.html" class="btn btn-primary btn-sm px-4">Ir a Login / Registro</a></div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  try {
+    const [allAuctions, userBids, sellerAuctions, watchlist] = await Promise.all([
+      auctionService.getAuctions({ status: '' }),
+      auctionService.getBidsByUser(auth.user.id),
+      auctionService.getAuctionsBySeller(auth.user.id),
+      auctionService.getWatchlist(auth.user.id),
+    ]);
+
+    state.allAuctions = allAuctions;
+    state.userBids = userBids;
+    state.sellerAuctions = sellerAuctions;
+    state.watchlist = watchlist;
+
+    applyDashboardMode(state.mode);
+  } catch (err) {
+    showErrorAlert('Error al cargar el Dashboard', err.message);
+  }
+}
+
+// ─── CÁLCULO DE MÉTRICAS REALES ──────────────────────────────────────────────
+
+function buildBuyerMetrics() {
+  const userId = Number(auth.user.id);
+  const byId = new Map(state.allAuctions.map((a) => [Number(a.id), a]));
+
+  // Subastas únicas en las que ha pujado el usuario
+  const participatedIds = [...new Set(state.userBids.map((b) => Number(b.auctionId)))];
+  const participatedAuctions = participatedIds.map((id) => byId.get(id)).filter(Boolean);
+
+  const activeParticipating = participatedAuctions.filter(
+    (a) => a.status === 'ACTIVE' && getRemainingSeconds(a) > 0
+  );
+  const winningNow = activeParticipating.filter((a) => Number(a.winnerId) === userId);
+  const outbidNow = activeParticipating.length - winningNow.length;
+
+  const wonAuctions = participatedAuctions.filter(
+    (a) => (a.status === 'ENDED' || getRemainingSeconds(a) <= 0) && Number(a.winnerId) === userId
+  );
+  const totalSpent = wonAuctions.reduce((sum, a) => sum + Number(a.currentPrice ?? 0), 0);
+
+  const closingSoonWatch = state.watchlist.filter(
+    (w) => w.auction?.status === 'ACTIVE' && getRemainingSeconds(w.auction) > 0 && getRemainingSeconds(w.auction) <= 300
+  ).length;
+
+  // Historial reciente (últimas 6 pujas del usuario)
+  const history = state.userBids.slice(0, 6).map((b) => {
+    const auction = byId.get(Number(b.auctionId));
+    let status = 'OUTBID';
+    if (auction) {
+      const ended = auction.status === 'ENDED' || getRemainingSeconds(auction) <= 0;
+      const isWinner = Number(auction.winnerId) === userId;
+      if (ended && isWinner) status = 'WON';
+      else if (!ended && isWinner) status = 'WINNING';
+    }
+    return {
+      auctionId: b.auctionId,
+      title: auction?.title || b.auctionTitle || `Subasta #${b.auctionId}`,
+      category: auction?.categoryName || 'General',
+      myBid: Number(b.amount),
+      status,
+      when: b.createdAt ? new Date(b.createdAt).toLocaleString('es-ES') : '—',
+      imageUrl: auction?.imageUrl || DEFAULT_IMG,
+    };
+  });
+
+  // Distribución por categorías de pujas del usuario
+  const catCounts = new Map();
+  participatedAuctions.forEach((a) => {
+    const name = a.categoryName || 'General';
+    catCounts.set(name, (catCounts.get(name) || 0) + 1);
+  });
+  const catLabels = catCounts.size ? [...catCounts.keys()] : ['Sin pujas aún'];
+  const catData = catCounts.size ? [...catCounts.values()] : [1];
+
+  // Recomendadas: subastas activas donde el usuario NO es vendedor ni ha pujado
+  const participatedSet = new Set(participatedIds);
+  const recommended = state.allAuctions
+    .filter(
+      (a) =>
+        a.status === 'ACTIVE' &&
+        getRemainingSeconds(a) > 0 &&
+        Number(a.sellerId) !== userId &&
+        !participatedSet.has(Number(a.id))
+    )
+    .slice(0, 3);
+
+  return {
     badgeHtml: '<i class="bi bi-hammer me-1"></i>MODO COMPRADOR',
-    subtitle: 'Resumen de tus pujas activas, historial reciente y subastas que te podrían interesar.',
+    subtitle: 'Resumen real de tus pujas activas, historial reciente y subastas disponibles.',
     ctaText: '<i class="bi bi-broadcast me-1"></i>Explorar salas',
     ctaHref: '/index.html',
     kpis: [
       {
         label: 'Pujas activas',
-        value: '5',
-        hint: '3 ganando · 2 superadas',
+        value: String(activeParticipating.length),
+        hint: `${winningNow.length} ganando · ${outbidNow} superadas`,
         icon: 'bi-lightning-charge-fill',
         iconBg: 'rgba(48, 101, 117, 0.12)',
         iconColor: '#306575',
       },
       {
         label: 'Subastas ganadas',
-        value: '12',
-        hint: '+2 esta semana',
+        value: String(wonAuctions.length),
+        hint: `${state.userBids.length} pujas totales enviadas`,
         icon: 'bi-trophy-fill',
         iconBg: 'rgba(22, 163, 74, 0.12)',
         iconColor: '#16A34A',
       },
       {
-        label: 'Total invertido',
-        value: formatCurrency(648),
-        hint: 'Últimos 30 días',
+        label: 'Total ganado',
+        value: formatCurrency(totalSpent),
+        hint: 'Importe en subastas ganadas',
         icon: 'bi-wallet2',
         iconBg: 'rgba(245, 158, 11, 0.15)',
         iconColor: '#D97706',
       },
       {
         label: 'En Watchlist',
-        value: '7',
-        hint: '2 cierran en < 5 min',
+        value: String(state.watchlist.length),
+        hint: `${closingSoonWatch} cierran en < 5 min`,
         icon: 'bi-heart-fill',
         iconBg: 'rgba(220, 38, 38, 0.12)',
         iconColor: '#DC2626',
@@ -260,35 +190,64 @@ const MOCK_DASHBOARD = {
     ],
     mainPanel: {
       title: 'Historial reciente de pujas y compras',
-      subtitle: 'Últimas salas en las que has participado o ganado',
-      badge: 'Últimos movimientos',
+      subtitle: 'Últimas pujas registradas con tu cuenta',
+      badge: `${state.userBids.length} pujas`,
     },
+    history,
     distributionChart: {
       title: 'Categorías donde más pujas',
-      subtitle: 'Distribución de tu actividad',
-      labels: ['Sneakers', 'Tecnología', 'Fotografía', 'Coleccionismo'],
-      data: [42, 28, 18, 12],
-      colors: ['#306575', '#F59E0B', '#16A34A', '#64748B'],
+      subtitle: 'Distribución real de tu actividad',
+      labels: catLabels,
+      data: catData,
+      colors: ['#306575', '#F59E0B', '#16A34A', '#64748B', '#DC2626', '#0EA5E9'],
     },
-  },
+    activeParticipating,
+    recommended,
+  };
+}
 
-  SELLER: {
+function buildSellerMetrics() {
+  const active = state.sellerAuctions.filter((a) => a.status === 'ACTIVE' && getRemainingSeconds(a) > 0);
+  const drafts = state.sellerAuctions.filter((a) => a.status === 'DRAFT');
+  const ended = state.sellerAuctions.filter((a) => a.status === 'ENDED' || (a.status === 'ACTIVE' && getRemainingSeconds(a) <= 0));
+  const sold = ended.filter((a) => a.bidCount > 0);
+
+  const totalBidsReceived = active.reduce((s, a) => s + Number(a.bidCount ?? 0), 0);
+  const totalRevenue = sold.reduce((s, a) => s + Number(a.currentPrice ?? 0), 0);
+  const sellRate = ended.length > 0 ? Math.round((sold.length / ended.length) * 100) : 0;
+
+  // Ingresos últimos 7 días
+  const dayLabels = [];
+  const dayTotals = [];
+  const now = new Date();
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(now.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    dayLabels.push(d.toLocaleDateString('es-ES', { weekday: 'short' }));
+    const sum = sold
+      .filter((a) => (a.endsAt || a.createdAt || '').slice(0, 10) === key)
+      .reduce((acc, a) => acc + Number(a.currentPrice ?? 0), 0);
+    dayTotals.push(sum);
+  }
+
+  return {
     badgeHtml: '<i class="bi bi-tag-fill me-1"></i>MODO VENDEDOR',
-    subtitle: 'Controla tus ingresos, rendimiento de ventas, salas activas y borradores listos para lanzar.',
-    ctaText: '<i class="bi bi-plus-lg me-1"></i>Nueva subasta',
-    ctaHref: '/my-auctions.html?new=1',
+    subtitle: 'Controla tus ingresos reales, salas activas y borradores listos para publicar.',
+    ctaText: '<i class="bi bi-plus-lg me-1"></i>Ver catálogo',
+    ctaHref: '/index.html',
     kpis: [
       {
         label: 'Subastas activas',
-        value: '3',
-        hint: '41 pujas recibidas hoy',
+        value: String(active.length),
+        hint: `${totalBidsReceived} pujas recibidas en vivo`,
         icon: 'bi-broadcast',
         iconBg: 'rgba(220, 38, 38, 0.12)',
         iconColor: '#DC2626',
       },
       {
         label: 'Borradores (DRAFT)',
-        value: '4',
+        value: String(drafts.length),
         hint: 'Listos para publicar',
         icon: 'bi-file-earmark-text',
         iconBg: 'rgba(245, 158, 11, 0.15)',
@@ -296,16 +255,16 @@ const MOCK_DASHBOARD = {
       },
       {
         label: 'Tasa de venta',
-        value: '86%',
-        hint: '12 de 14 cerradas con puja',
+        value: `${sellRate}%`,
+        hint: `${sold.length} de ${ended.length} cerradas con puja`,
         icon: 'bi-graph-up-arrow',
         iconBg: 'rgba(48, 101, 117, 0.12)',
         iconColor: '#306575',
       },
       {
         label: 'Ingresos totales',
-        value: formatCurrency(1420),
-        hint: 'Últimos 30 días',
+        value: formatCurrency(totalRevenue),
+        hint: 'En subastas finalizadas',
         icon: 'bi-cash-stack',
         iconBg: 'rgba(22, 163, 74, 0.12)',
         iconColor: '#16A34A',
@@ -315,26 +274,27 @@ const MOCK_DASHBOARD = {
       title: 'Ingresos de los últimos 7 días (€)',
       subtitle: 'Importe cerrado por día en tus subastas',
       type: 'line',
-      labels: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
+      labels: dayLabels,
       datasetLabel: 'Ingresos (€)',
-      data: [120, 85, 240, 190, 310, 275, 200],
+      data: dayTotals,
       color: '#16A34A',
     },
     distributionChart: {
       title: 'Estado de tus subastas',
-      subtitle: 'Histórico del último mes',
-      labels: ['Vendidas (ENDED)', 'Activas (ACTIVE)', 'Borradores (DRAFT)'],
-      data: [12, 3, 4],
+      subtitle: 'Resumen de tu inventario',
+      labels: ['Vendidas', 'Activas', 'Borradores'],
+      data: [sold.length, active.length, drafts.length],
       colors: ['#16A34A', '#306575', '#F59E0B'],
     },
-  },
-};
+    active,
+    drafts,
+  };
+}
 
-// ─── RENDER KPIs ─────────────────────────────────────────────────────────────
+// ─── RENDER KPIs, HISTORIAL, GRÁFICOS Y TARJETAS ─────────────────────────────
 
 function renderKpis(kpis) {
-  const container = document.getElementById('kpi-grid');
-  container.innerHTML = kpis
+  document.getElementById('kpi-grid').innerHTML = kpis
     .map(
       (kpi) => `
       <div class="col">
@@ -355,39 +315,66 @@ function renderKpis(kpis) {
     .join('');
 }
 
-// ─── RENDER HISTORIAL (Comprador) y GRÁFICOS (Chart.js) ──────────────────────
+function renderBuyerHistory(history) {
+  const container = document.getElementById('buyer-history-container');
 
-function renderBuyerHistory() {
+  const filterBar = `
+    <div class="btn-group btn-group-sm mb-3" role="group" aria-label="Filtrar historial">
+      <button type="button" class="btn ${state.historyFilter === 'ALL' ? 'btn-primary' : 'btn-outline-primary'}" data-history-filter="ALL">
+        Todas
+      </button>
+      <button type="button" class="btn ${state.historyFilter === 'BIDS' ? 'btn-primary' : 'btn-outline-primary'}" data-history-filter="BIDS">
+        Pujas
+      </button>
+      <button type="button" class="btn ${state.historyFilter === 'PURCHASES' ? 'btn-primary' : 'btn-outline-primary'}" data-history-filter="PURCHASES">
+        Compras
+      </button>
+    </div>`;
+
+  const filtered = history.filter((item) => {
+    if (state.historyFilter === 'PURCHASES') return item.status === 'WON';
+    if (state.historyFilter === 'BIDS') return item.status !== 'WON';
+    return true;
+  });
+
+  if (!filtered.length) {
+    container.innerHTML = `
+      ${filterBar}
+      <p class="small text-secondary mb-0">No hay registros en esta sección del historial.</p>`;
+    return;
+  }
+
   const statusMap = {
     WINNING: { label: 'Vas ganando', cls: 'bg-success bg-opacity-10 text-success' },
     OUTBID:  { label: 'Superada',    cls: 'bg-danger bg-opacity-10 text-danger' },
-    WON:     { label: 'Ganada',      cls: 'bg-primary bg-opacity-10 text-primary-brand' },
+    WON:     { label: 'Comprada',    cls: 'bg-primary bg-opacity-10 text-primary-brand' },
   };
 
-  const rows = MOCK_BUYER_HISTORY.map((item) => {
-    const st = statusMap[item.status] ?? statusMap.WON;
-    return `
-      <tr>
-        <td>
-          <div class="d-flex align-items-center gap-2">
-            <img src="${item.imageUrl}" alt="${item.title}" class="dashboard-history-thumb flex-shrink-0" />
-            <div class="min-w-0">
-              <div class="fw-semibold text-truncate" style="max-width: 240px;">${item.title}</div>
-              <div class="small text-secondary">${item.category} · ${item.when}</div>
+  const rows = filtered
+    .map((item) => {
+      const st = statusMap[item.status] ?? statusMap.OUTBID;
+      return `
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <img src="${item.imageUrl}" alt="${item.title}" class="dashboard-history-thumb flex-shrink-0" />
+              <div class="min-w-0">
+                <div class="fw-semibold text-truncate" style="max-width: 240px;">${item.title}</div>
+                <div class="small text-secondary">${item.category} · ${item.when}</div>
+              </div>
             </div>
-          </div>
-        </td>
-        <td class="font-mono-tabular fw-bold text-nowrap">${formatCurrency(item.myBid)}</td>
-        <td class="text-nowrap"><span class="badge ${st.cls}">${st.label}</span></td>
-        <td class="text-end text-nowrap">
-          <a href="/auction.html?id=${item.auctionId}" class="btn btn-outline-primary btn-sm">
-            ${item.status === 'WON' ? 'Ver detalle' : 'Ir a sala'}
-          </a>
-        </td>
-      </tr>`;
-  }).join('');
+          </td>
+          <td class="font-mono-tabular fw-bold text-nowrap">${formatCurrency(item.myBid)}</td>
+          <td class="text-nowrap"><span class="badge ${st.cls}">${st.label}</span></td>
+          <td class="text-end text-nowrap">
+            <a href="/auction.html?id=${item.auctionId}" class="btn btn-outline-primary btn-sm">Ver sala</a>
+          </td>
+        </tr>`;
+    })
+    .join('');
 
-  document.getElementById('buyer-history-container').innerHTML = `
+  container.innerHTML = `
+    ${filterBar}
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
@@ -419,7 +406,7 @@ function renderMainPanelAndCharts(mode, data) {
     document.getElementById('main-panel-badge').textContent = data.mainPanel.badge;
     historyBox.classList.remove('d-none');
     sellerChartBox.classList.add('d-none');
-    renderBuyerHistory();
+    renderBuyerHistory(data.history);
   } else {
     document.getElementById('main-panel-title').textContent = data.activityChart.title;
     document.getElementById('main-panel-subtitle').textContent = data.activityChart.subtitle;
@@ -427,8 +414,7 @@ function renderMainPanelAndCharts(mode, data) {
     historyBox.classList.add('d-none');
     sellerChartBox.classList.remove('d-none');
 
-    const activityCtx = document.getElementById('activity-chart');
-    activityChartInstance = new Chart(activityCtx, {
+    activityChartInstance = new Chart(document.getElementById('activity-chart'), {
       type: data.activityChart.type,
       data: {
         labels: data.activityChart.labels,
@@ -459,8 +445,7 @@ function renderMainPanelAndCharts(mode, data) {
   document.getElementById('distribution-chart-title').textContent = data.distributionChart.title;
   document.getElementById('distribution-chart-subtitle').textContent = data.distributionChart.subtitle;
 
-  const distributionCtx = document.getElementById('distribution-chart');
-  distributionChartInstance = new Chart(distributionCtx, {
+  distributionChartInstance = new Chart(document.getElementById('distribution-chart'), {
     type: 'doughnut',
     data: {
       labels: data.distributionChart.labels,
@@ -487,8 +472,6 @@ function renderMainPanelAndCharts(mode, data) {
   });
 }
 
-// ─── RENDER CARDS (secciones inferiores con tarjetas reales) ──────────────────
-
 function renderSectionHeader(title, badge, badgeClass) {
   return `
     <div class="d-flex justify-content-between align-items-center mb-3">
@@ -497,12 +480,16 @@ function renderSectionHeader(title, badge, badgeClass) {
     </div>`;
 }
 
-function renderCards(mode) {
+function renderCards(mode, data) {
   const listsGrid = document.getElementById('lists-grid');
 
   if (mode === 'BUYER') {
-    const buyerCards = MOCK_BUYER_AUCTIONS.map(renderAuctionCard).join('');
-    const recommendedCards = MOCK_RECOMMENDED_AUCTIONS.map(renderAuctionCard).join('');
+    const buyerCards = data.activeParticipating.length
+      ? data.activeParticipating.map(renderAuctionCard).join('')
+      : '<div class="col-12"><p class="small text-secondary mb-0">No estás participando en ninguna subasta activa ahora mismo.</p></div>';
+    const recommendedCards = data.recommended.length
+      ? data.recommended.map(renderAuctionCard).join('')
+      : '<div class="col-12"><p class="small text-secondary mb-0">No hay subastas recomendadas disponibles en este momento.</p></div>';
 
     listsGrid.innerHTML = `
       <div class="col-12">
@@ -513,9 +500,7 @@ function renderCards(mode) {
               '<i class="bi bi-broadcast me-1"></i>En directo',
               'bg-danger bg-opacity-10 text-danger'
             )}
-            <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
-              ${buyerCards}
-            </div>
+            <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">${buyerCards}</div>
           </div>
         </div>
       </div>
@@ -524,18 +509,29 @@ function renderCards(mode) {
           <div class="card-body p-3 p-md-4">
             ${renderSectionHeader(
               'Te podrían interesar',
-              'Según tus pujas',
+              'Activas ahora',
               'bg-warning bg-opacity-25 text-dark'
             )}
-            <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
-              ${recommendedCards}
-            </div>
+            <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">${recommendedCards}</div>
           </div>
         </div>
       </div>`;
   } else {
-    const activeCards = MOCK_SELLER_ACTIVE_AUCTIONS.map(renderAuctionCard).join('');
-    const draftCards = MOCK_SELLER_DRAFTS.map(renderDraftCard).join('');
+    const activeCards = data.active.length
+      ? data.active.map(renderAuctionCard).join('')
+      : '<div class="col-12"><p class="small text-secondary mb-0">No tienes subastas activas en este momento.</p></div>';
+    const draftCards = data.drafts.length
+      ? data.drafts
+          .map((d) =>
+            renderDraftCard({
+              ...d,
+              category: d.categoryName || 'General',
+              subtitle: d.subtitle || d.description || 'Borrador pendiente',
+              imageUrl: d.imageUrl || DEFAULT_IMG,
+            })
+          )
+          .join('')
+      : '<div class="col-12"><p class="small text-secondary mb-0">No tienes borradores pendientes de publicar.</p></div>';
 
     listsGrid.innerHTML = `
       <div class="col-12">
@@ -546,9 +542,7 @@ function renderCards(mode) {
               '<i class="bi bi-broadcast me-1"></i>En directo',
               'bg-danger bg-opacity-10 text-danger'
             )}
-            <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
-              ${activeCards}
-            </div>
+            <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">${activeCards}</div>
           </div>
         </div>
       </div>
@@ -560,29 +554,28 @@ function renderCards(mode) {
               'DRAFT',
               'bg-secondary bg-opacity-10 text-secondary'
             )}
-            <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
-              ${draftCards}
-            </div>
+            <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">${draftCards}</div>
           </div>
         </div>
       </div>`;
   }
 }
 
-// ─── HELPERS ──────────────────────────────────────────────────────────────────
+// ─── CAMBIO DE MODO E INICIALIZACIÓN ─────────────────────────────────────────
 
 function updateModeButtons(mode) {
-  const buyerBtn = document.getElementById('btn-mode-buyer');
-  const sellerBtn = document.getElementById('btn-mode-seller');
-  buyerBtn.className = mode === 'BUYER' ? 'btn btn-light fw-semibold' : 'btn btn-outline-light';
-  sellerBtn.className = mode === 'SELLER' ? 'btn btn-light fw-semibold' : 'btn btn-outline-light';
+  document.getElementById('btn-mode-buyer').className =
+    mode === 'BUYER' ? 'btn btn-light fw-semibold' : 'btn btn-outline-light';
+  document.getElementById('btn-mode-seller').className =
+    mode === 'SELLER' ? 'btn btn-light fw-semibold' : 'btn btn-outline-light';
 }
 
 function applyDashboardMode(mode) {
   const safeMode = mode === 'SELLER' ? 'SELLER' : 'BUYER';
+  state.mode = safeMode;
   localStorage.setItem(MODE_STORAGE_KEY, safeMode);
 
-  const data = MOCK_DASHBOARD[safeMode];
+  const data = safeMode === 'SELLER' ? buildSellerMetrics() : buildBuyerMetrics();
   document.getElementById('dashboard-mode-badge').innerHTML = data.badgeHtml;
   document.getElementById('dashboard-subtitle').textContent = data.subtitle;
 
@@ -592,18 +585,24 @@ function applyDashboardMode(mode) {
 
   const greetingEl = document.getElementById('dashboard-greeting');
   if (greetingEl) {
-    greetingEl.textContent = auth.isLoggedIn ? `Hola, @${auth.username}` : 'Vista previa';
+    greetingEl.textContent = auth.isLoggedIn ? `Hola, @${auth.username}` : 'Sin sesión';
   }
 
   updateModeButtons(safeMode);
-  renderKpis(data.kpis);
+
+  // En Modo Comprador ocultamos temporalmente las tarjetas KPI superiores; en Vendedor se mantienen
+  const kpiSection = document.getElementById('kpi-section');
+  if (safeMode === 'BUYER') {
+    kpiSection?.classList.add('d-none');
+  } else {
+    kpiSection?.classList.remove('d-none');
+    renderKpis(data.kpis);
+  }
+
   renderMainPanelAndCharts(safeMode, data);
-  renderCards(safeMode);
+  renderCards(safeMode, data);
 }
 
-/**
- * Pop-up bloqueante inicial con SweetAlert2 para elegir enfoque Comprador o Vendedor.
- */
 async function askInitialMode() {
   const result = await FlashSwal.fire({
     icon: 'question',
@@ -624,12 +623,6 @@ async function askInitialMode() {
   showInfoToast(chosenMode === 'SELLER' ? 'Dashboard en Modo Vendedor' : 'Dashboard en Modo Comprador');
 }
 
-// ─── INICIALIZACIÓN ──────────────────────────────────────────────────────────
-
-document.getElementById('app-header').innerHTML = renderHeader({ activePage: 'dashboard' });
-document.getElementById('app-footer').innerHTML = renderFooter();
-initHeader({ activePage: 'dashboard' });
-
 document.querySelectorAll('[data-mode]').forEach((btn) => {
   btn.addEventListener('click', () => {
     const mode = btn.dataset.mode;
@@ -640,11 +633,94 @@ document.querySelectorAll('[data-mode]').forEach((btn) => {
 
 document.getElementById('btn-reopen-mode-modal')?.addEventListener('click', askInitialMode);
 
+// Filtro del historial (Todas / Pujas / Compras)
+document.getElementById('buyer-history-container')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-history-filter]');
+  if (!btn) return;
+  state.historyFilter = btn.dataset.historyFilter;
+  const buyerData = buildBuyerMetrics();
+  renderBuyerHistory(buyerData.history);
+});
+
+// Acciones sobre tarjetas dentro del Dashboard (Watchlist, Puja rápida y Publicar borrador)
+document.getElementById('lists-grid').addEventListener('click', async (e) => {
+  // 1. Añadir a Watchlist
+  const watchBtn = e.target.closest('[data-watchlist-btn]');
+  if (watchBtn) {
+    const auctionId = Number(watchBtn.dataset.auctionId);
+    try {
+      await auctionService.addToWatchlist(auth.user.id, auctionId);
+      watchBtn.classList.remove('btn-outline-secondary');
+      watchBtn.classList.add('btn-danger');
+      watchBtn.innerHTML = '<i class="bi bi-heart-fill"></i>';
+      showSuccessToast('Añadida a tu Watchlist');
+    } catch (err) {
+      showErrorAlert('Error en Watchlist', err.message);
+    }
+    return;
+  }
+
+  // 2. Puja rápida desde tarjeta
+  const bidBtn = e.target.closest('[data-quick-bid]');
+  if (bidBtn) {
+    const auctionId = Number(bidBtn.dataset.auctionId);
+    const amount = Number(bidBtn.dataset.bidAmount);
+    const auction = state.allAuctions.find((a) => Number(a.id) === auctionId);
+    const isLeading =
+      auction &&
+      ((auction.winnerId != null && Number(auction.winnerId) === Number(auth.user?.id)) ||
+        (auction.winnerUsername && auction.winnerUsername === auth.user?.username));
+
+    if (isLeading) {
+      const res = await FlashSwal.fire({
+        icon: 'warning',
+        title: 'Ya vas ganando esta subasta',
+        text: `¿Seguro que quieres subir tu propia puja a ${formatCurrency(amount)}?`,
+        showCancelButton: true,
+        confirmButtonText: 'Sí, pujar',
+        cancelButtonText: 'Cancelar',
+      });
+      if (!res.isConfirmed) return;
+    }
+
+    bidBtn.disabled = true;
+    try {
+      await auctionService.placeBid(auctionId, {
+        bidderId: auth.user.id,
+        amount,
+      });
+      showSuccessToast(`Puja de ${formatCurrency(amount)} registrada`);
+      await loadDashboardData();
+    } catch (err) {
+      showErrorAlert('No se pudo realizar la puja', err.message);
+    } finally {
+      bidBtn.disabled = false;
+    }
+    return;
+  }
+
+  // 3. Publicar borrador (Modo Vendedor)
+  const publishBtn = e.target.closest('.btn-flash');
+  const article = publishBtn?.closest('article[data-auction-id]');
+  if (!publishBtn || !article || state.mode !== 'SELLER') return;
+
+  const auctionId = Number(article.dataset.auctionId);
+  try {
+    await auctionService.publishAuction(auctionId);
+    showSuccessToast(`Subasta #${auctionId} publicada en directo`);
+    await loadDashboardData();
+  } catch (err) {
+    showErrorAlert('No se pudo publicar la subasta', err.message);
+  }
+});
+
 const savedMode = localStorage.getItem(MODE_STORAGE_KEY);
 if (savedMode === 'BUYER' || savedMode === 'SELLER') {
-  applyDashboardMode(savedMode);
+  state.mode = savedMode;
+  loadDashboardData();
 } else {
-  // Renderiza un estado base de fondo mientras el modal bloquea la pantalla
-  applyDashboardMode('BUYER');
-  askInitialMode();
+  state.mode = 'BUYER';
+  loadDashboardData().then(() => {
+    if (auth.isLoggedIn) askInitialMode();
+  });
 }

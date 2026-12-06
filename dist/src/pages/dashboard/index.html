@@ -10,11 +10,11 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="/assets/dashboard-BK05chr8.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/footer-BnCQPJ22.js">
+    <script type="module" crossorigin src="/assets/dashboard-pTX4Us24.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/footer-CKtRzR51.js">
     <link rel="modulepreload" crossorigin href="/assets/bootstrap.bundle.min-CXFAmCGV.js">
     <link rel="stylesheet" crossorigin href="/assets/footer-CbsIMOKm.css">
-    <link rel="stylesheet" crossorigin href="/assets/dashboard-B5ItNUxO.css">
+    <link rel="stylesheet" crossorigin href="/assets/dashboard-Q0AKaPww.css">
   </head>
   <body class="d-flex flex-column min-vh-100">
 
@@ -24,30 +24,36 @@
     <main class="container py-4 flex-grow-1">
 
       <!-- Cabecera del Dashboard + Selector de modo -->
-      <section class="bg-white border rounded-3 p-3 p-md-4 mb-4 shadow-sm">
+      <section class="dashboard-hero p-4 p-md-4 mb-4">
         <div class="row align-items-center g-3">
           <div class="col-lg-7">
-            <span id="dashboard-mode-badge" class="badge bg-primary bg-opacity-10 text-primary-brand fw-semibold mb-2">
-              <i class="bi bi-bag-check me-1"></i>MODO COMPRADOR
-            </span>
-            <h1 class="h3 fw-bold mb-1">Mi Dashboard</h1>
-            <p id="dashboard-subtitle" class="text-secondary small mb-0">
-              Resumen de tus pujas activas, inversión reciente y subastas recomendadas.
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+              <span id="dashboard-mode-badge" class="badge dashboard-hero-badge fw-semibold">
+                <i class="bi bi-hammer me-1"></i>MODO COMPRADOR
+              </span>
+              <span class="small text-white-50" id="dashboard-greeting">Hola, bienvenido de nuevo</span>
+            </div>
+            <h1 class="h3 fw-bold mb-1 text-white">Mi Dashboard</h1>
+            <p id="dashboard-subtitle" class="text-white-50 small mb-0">
+              Resumen de tus pujas activas, historial reciente y subastas que te podrían interesar.
             </p>
           </div>
           <div class="col-lg-5 d-flex flex-wrap gap-2 justify-content-lg-end align-items-center">
-            <div class="btn-group btn-group-sm" role="group" aria-label="Selector de enfoque del dashboard">
-              <button type="button" class="btn btn-primary" id="btn-mode-buyer" data-mode="BUYER">
+            <a id="dashboard-primary-cta" href="/index.html" class="btn btn-flash btn-sm fw-semibold text-nowrap">
+              <i class="bi bi-broadcast me-1"></i>Explorar salas
+            </a>
+            <div class="dashboard-mode-switch btn-group btn-group-sm" role="group" aria-label="Selector de enfoque del dashboard">
+              <button type="button" class="btn btn-light fw-semibold" id="btn-mode-buyer" data-mode="BUYER">
                 <i class="bi bi-hammer me-1"></i>Comprador
               </button>
-              <button type="button" class="btn btn-outline-primary" id="btn-mode-seller" data-mode="SELLER">
+              <button type="button" class="btn btn-outline-light" id="btn-mode-seller" data-mode="SELLER">
                 <i class="bi bi-tag me-1"></i>Vendedor
               </button>
             </div>
             <button
               type="button"
               id="btn-reopen-mode-modal"
-              class="btn btn-outline-secondary btn-sm"
+              class="btn btn-outline-light btn-sm"
               title="Volver a mostrar el selector inicial"
             >
               <i class="bi bi-sliders"></i>
@@ -61,19 +67,24 @@
         <div id="kpi-grid" class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3"></div>
       </section>
 
-      <!-- Fila 2: Gráficos Chart.js -->
-      <section aria-label="Gráficos de actividad" class="row g-4 mb-4">
+      <!-- Fila 2: Bloque principal (Historial en Comprador / Gráfico 7d en Vendedor) + Distribución -->
+      <section aria-label="Actividad y resumen" class="row g-4 mb-4">
         <div class="col-lg-8">
           <div class="card border shadow-sm rounded-3 h-100">
             <div class="card-body p-3 p-md-4">
               <div class="d-flex justify-content-between align-items-start mb-3">
                 <div>
-                  <h2 id="activity-chart-title" class="h6 fw-bold mb-1">Actividad de los últimos 7 días</h2>
-                  <p id="activity-chart-subtitle" class="text-secondary small mb-0">Evolución diaria</p>
+                  <h2 id="main-panel-title" class="h6 fw-bold mb-1">Actividad reciente</h2>
+                  <p id="main-panel-subtitle" class="text-secondary small mb-0">Últimos movimientos</p>
                 </div>
-                <span class="badge bg-light text-secondary border">Últimos 7 días</span>
+                <span id="main-panel-badge" class="badge bg-light text-secondary border">Historial</span>
               </div>
-              <div class="dashboard-chart-box">
+
+              <!-- Historial (Modo Comprador) -->
+              <div id="buyer-history-container" class="d-none"></div>
+
+              <!-- Gráfico semanal (Modo Vendedor) -->
+              <div id="seller-chart-container" class="dashboard-chart-box d-none">
                 <canvas id="activity-chart"></canvas>
               </div>
             </div>

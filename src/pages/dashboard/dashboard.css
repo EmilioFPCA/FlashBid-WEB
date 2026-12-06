@@ -3,6 +3,26 @@
  * Los tokens de color y tipografía vienen de src/styles/custom.css.
  */
 
+.dashboard-hero {
+  background: linear-gradient(135deg, #306575 0%, #234b57 100%);
+  color: #ffffff;
+  border-radius: 0.9rem;
+  box-shadow: 0 10px 26px rgba(48, 101, 117, 0.18);
+}
+
+.dashboard-hero-badge {
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.dashboard-mode-switch {
+  background-color: rgba(255, 255, 255, 0.12);
+  padding: 0.25rem;
+  border-radius: 0.55rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
 .dashboard-kpi-card {
   border: 1px solid var(--bs-border-color);
   border-radius: 0.75rem;
@@ -27,4 +47,12 @@
 .dashboard-chart-box {
   position: relative;
   height: 270px;
+}
+
+.dashboard-history-thumb {
+  width: 42px;
+  height: 42px;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  border: 1px solid var(--bs-border-color);
 }

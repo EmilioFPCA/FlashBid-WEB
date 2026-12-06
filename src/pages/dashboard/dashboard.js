@@ -9,6 +9,7 @@ import Chart from 'chart.js/auto';
 
 import { renderHeader, initHeader } from '../../components/layout/header.js';
 import { renderFooter } from '../../components/layout/footer.js';
+import { auth } from '../../state/auth.js';
 import { FlashSwal, showInfoToast } from '../../utils/alerts.js';
 import { formatCurrency } from '../../utils/formatters.js';
 import { renderAuctionCard } from '../../components/auctionCard.js';
@@ -176,11 +177,53 @@ const MOCK_SELLER_DRAFTS = [
   },
 ];
 
+// MOCK Historial reciente (Modo Comprador)
+const MOCK_BUYER_HISTORY = [
+  {
+    auctionId: 91,
+    title: 'Air Jordan 1 Retro High OG',
+    category: 'Sneakers',
+    myBid: 248,
+    status: 'WINNING',
+    when: 'Hace 2 min',
+    imageUrl: 'https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=200&q=80',
+  },
+  {
+    auctionId: 92,
+    title: 'Teclado Mecánico Keychron Q1 Pro',
+    category: 'Tecnología',
+    myBid: 26,
+    status: 'OUTBID',
+    when: 'Hace 8 min',
+    imageUrl: 'https://images.unsplash.com/photo-1595225476474-87563907a212?auto=format&fit=crop&w=200&q=80',
+  },
+  {
+    auctionId: 84,
+    title: 'Casio G-Shock Edición Limitada',
+    category: 'Coleccionismo',
+    myBid: 115,
+    status: 'WON',
+    when: 'Ayer, 21:40',
+    imageUrl: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=200&q=80',
+  },
+  {
+    auctionId: 79,
+    title: 'Auriculares Sony WH-1000XM4',
+    category: 'Tecnología',
+    myBid: 165,
+    status: 'WON',
+    when: 'Hace 3 días',
+    imageUrl: 'https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=200&q=80',
+  },
+];
+
 // ─── MOCK DASHBOARD (KPIs + datos de gráficos por modo) ──────────────────────
 const MOCK_DASHBOARD = {
   BUYER: {
     badgeHtml: '<i class="bi bi-hammer me-1"></i>MODO COMPRADOR',
-    subtitle: 'Resumen de tus pujas activas, inversión reciente y subastas que te podrían interesar.',
+    subtitle: 'Resumen de tus pujas activas, historial reciente y subastas que te podrían interesar.',
+    ctaText: '<i class="bi bi-broadcast me-1"></i>Explorar salas',
+    ctaHref: '/index.html',
     kpis: [
       {
         label: 'Pujas activas',
@@ -215,14 +258,10 @@ const MOCK_DASHBOARD = {
         iconColor: '#DC2626',
       },
     ],
-    activityChart: {
-      title: 'Pujas realizadas los últimos 7 días',
-      subtitle: 'Número de pujas enviadas por día',
-      type: 'bar',
-      labels: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
-      datasetLabel: 'Pujas',
-      data: [4, 7, 3, 9, 6, 12, 8],
-      color: '#306575',
+    mainPanel: {
+      title: 'Historial reciente de pujas y compras',
+      subtitle: 'Últimas salas en las que has participado o ganado',
+      badge: 'Últimos movimientos',
     },
     distributionChart: {
       title: 'Categorías donde más pujas',
@@ -236,6 +275,8 @@ const MOCK_DASHBOARD = {
   SELLER: {
     badgeHtml: '<i class="bi bi-tag-fill me-1"></i>MODO VENDEDOR',
     subtitle: 'Controla tus ingresos, rendimiento de ventas, salas activas y borradores listos para lanzar.',
+    ctaText: '<i class="bi bi-plus-lg me-1"></i>Nueva subasta',
+    ctaHref: '/my-auctions.html?new=1',
     kpis: [
       {
         label: 'Subastas activas',
@@ -314,45 +355,109 @@ function renderKpis(kpis) {
     .join('');
 }
 
-// ─── RENDER CHARTS ────────────────────────────────────────────────────────────
+// ─── RENDER HISTORIAL (Comprador) y GRÁFICOS (Chart.js) ──────────────────────
 
-function renderCharts(data) {
-  if (activityChartInstance) activityChartInstance.destroy();
+function renderBuyerHistory() {
+  const statusMap = {
+    WINNING: { label: 'Vas ganando', cls: 'bg-success bg-opacity-10 text-success' },
+    OUTBID:  { label: 'Superada',    cls: 'bg-danger bg-opacity-10 text-danger' },
+    WON:     { label: 'Ganada',      cls: 'bg-primary bg-opacity-10 text-primary-brand' },
+  };
+
+  const rows = MOCK_BUYER_HISTORY.map((item) => {
+    const st = statusMap[item.status] ?? statusMap.WON;
+    return `
+      <tr>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <img src="${item.imageUrl}" alt="${item.title}" class="dashboard-history-thumb flex-shrink-0" />
+            <div class="min-w-0">
+              <div class="fw-semibold text-truncate" style="max-width: 240px;">${item.title}</div>
+              <div class="small text-secondary">${item.category} · ${item.when}</div>
+            </div>
+          </div>
+        </td>
+        <td class="font-mono-tabular fw-bold text-nowrap">${formatCurrency(item.myBid)}</td>
+        <td class="text-nowrap"><span class="badge ${st.cls}">${st.label}</span></td>
+        <td class="text-end text-nowrap">
+          <a href="/auction.html?id=${item.auctionId}" class="btn btn-outline-primary btn-sm">
+            ${item.status === 'WON' ? 'Ver detalle' : 'Ir a sala'}
+          </a>
+        </td>
+      </tr>`;
+  }).join('');
+
+  document.getElementById('buyer-history-container').innerHTML = `
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr class="small text-secondary">
+            <th>Subasta</th>
+            <th>Tu puja</th>
+            <th>Estado</th>
+            <th class="text-end">Acción</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+function renderMainPanelAndCharts(mode, data) {
+  if (activityChartInstance) {
+    activityChartInstance.destroy();
+    activityChartInstance = null;
+  }
   if (distributionChartInstance) distributionChartInstance.destroy();
 
-  document.getElementById('activity-chart-title').textContent = data.activityChart.title;
-  document.getElementById('activity-chart-subtitle').textContent = data.activityChart.subtitle;
+  const historyBox = document.getElementById('buyer-history-container');
+  const sellerChartBox = document.getElementById('seller-chart-container');
+
+  if (mode === 'BUYER') {
+    document.getElementById('main-panel-title').textContent = data.mainPanel.title;
+    document.getElementById('main-panel-subtitle').textContent = data.mainPanel.subtitle;
+    document.getElementById('main-panel-badge').textContent = data.mainPanel.badge;
+    historyBox.classList.remove('d-none');
+    sellerChartBox.classList.add('d-none');
+    renderBuyerHistory();
+  } else {
+    document.getElementById('main-panel-title').textContent = data.activityChart.title;
+    document.getElementById('main-panel-subtitle').textContent = data.activityChart.subtitle;
+    document.getElementById('main-panel-badge').textContent = 'Últimos 7 días';
+    historyBox.classList.add('d-none');
+    sellerChartBox.classList.remove('d-none');
+
+    const activityCtx = document.getElementById('activity-chart');
+    activityChartInstance = new Chart(activityCtx, {
+      type: data.activityChart.type,
+      data: {
+        labels: data.activityChart.labels,
+        datasets: [
+          {
+            label: data.activityChart.datasetLabel,
+            data: data.activityChart.data,
+            backgroundColor: 'rgba(22, 163, 74, 0.15)',
+            borderColor: data.activityChart.color,
+            borderWidth: 2,
+            tension: 0.35,
+            fill: true,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, grid: { color: '#EEF2F5' } },
+          x: { grid: { display: false } },
+        },
+      },
+    });
+  }
+
   document.getElementById('distribution-chart-title').textContent = data.distributionChart.title;
   document.getElementById('distribution-chart-subtitle').textContent = data.distributionChart.subtitle;
-
-  const activityCtx = document.getElementById('activity-chart');
-  activityChartInstance = new Chart(activityCtx, {
-    type: data.activityChart.type,
-    data: {
-      labels: data.activityChart.labels,
-      datasets: [
-        {
-          label: data.activityChart.datasetLabel,
-          data: data.activityChart.data,
-          backgroundColor: data.activityChart.type === 'bar' ? data.activityChart.color : 'rgba(22, 163, 74, 0.15)',
-          borderColor: data.activityChart.color,
-          borderWidth: 2,
-          borderRadius: data.activityChart.type === 'bar' ? 6 : 0,
-          tension: 0.35,
-          fill: data.activityChart.type === 'line',
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        y: { beginAtZero: true, grid: { color: '#EEF2F5' } },
-        x: { grid: { display: false } },
-      },
-    },
-  });
 
   const distributionCtx = document.getElementById('distribution-chart');
   distributionChartInstance = new Chart(distributionCtx, {
@@ -469,8 +574,8 @@ function renderCards(mode) {
 function updateModeButtons(mode) {
   const buyerBtn = document.getElementById('btn-mode-buyer');
   const sellerBtn = document.getElementById('btn-mode-seller');
-  buyerBtn.className = mode === 'BUYER' ? 'btn btn-primary' : 'btn btn-outline-primary';
-  sellerBtn.className = mode === 'SELLER' ? 'btn btn-primary' : 'btn btn-outline-primary';
+  buyerBtn.className = mode === 'BUYER' ? 'btn btn-light fw-semibold' : 'btn btn-outline-light';
+  sellerBtn.className = mode === 'SELLER' ? 'btn btn-light fw-semibold' : 'btn btn-outline-light';
 }
 
 function applyDashboardMode(mode) {
@@ -481,9 +586,18 @@ function applyDashboardMode(mode) {
   document.getElementById('dashboard-mode-badge').innerHTML = data.badgeHtml;
   document.getElementById('dashboard-subtitle').textContent = data.subtitle;
 
+  const cta = document.getElementById('dashboard-primary-cta');
+  cta.innerHTML = data.ctaText;
+  cta.href = data.ctaHref;
+
+  const greetingEl = document.getElementById('dashboard-greeting');
+  if (greetingEl) {
+    greetingEl.textContent = auth.isLoggedIn ? `Hola, @${auth.username}` : 'Vista previa';
+  }
+
   updateModeButtons(safeMode);
   renderKpis(data.kpis);
-  renderCharts(data);
+  renderMainPanelAndCharts(safeMode, data);
   renderCards(safeMode);
 }
 

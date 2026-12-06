@@ -129,28 +129,13 @@ export function renderHeader({ activePage = '' } = {}) {
           <span class="navbar-toggler-icon"></span>
         </button>
 
-        <!-- Links + búsqueda + auth -->
+        <!-- Links + auth -->
         <div class="collapse navbar-collapse" id="mainNavbar">
 
           ${loggedIn ? `
             <ul class="navbar-nav me-auto mb-2 mb-lg-0">
               ${navLinks}
             </ul>
-
-            <!-- Búsqueda -->
-            <form class="d-flex me-xl-2 mb-2 mb-xl-0" role="search" style="max-width: 190px;">
-              <div class="input-group input-group-sm">
-                <input
-                  type="search"
-                  class="form-control border-0"
-                  placeholder="Buscar subastas..."
-                  aria-label="Buscar subastas"
-                />
-                <button class="btn btn-light" type="submit" aria-label="Buscar">
-                  <i class="bi bi-search"></i>
-                </button>
-              </div>
-            </form>
           ` : ''}
 
           <!-- Auth + Debug -->

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>FlashBid — Subastas Flash en Tiempo Real</title>
+    <title>FlashBid — Catálogo de Subastas Flash</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -12,63 +12,175 @@
     />
   </head>
   <body class="d-flex flex-column min-vh-100">
-    <!-- Header inyectado por JS desde src/components/layout/header.js -->
+    <!-- Header inyectado por JS -->
     <div id="app-header"></div>
 
-    <!-- Cabecera de la Arena + Filtros -->
     <main class="container py-4 flex-grow-1">
-      <section class="bg-white border rounded-3 p-3 p-md-4 mb-4 shadow-sm">
-        <div class="row align-items-center g-3">
-          <div class="col-lg-6">
-            <span class="badge bg-danger bg-opacity-10 text-danger fw-semibold mb-2">
-              <i class="bi bi-broadcast me-1"></i>SALAS EN DIRECTO (MÁX. 15 MIN)
-            </span>
-            <h1 class="h3 fw-bold mb-1">Arena de Subastas Flash</h1>
-            <p class="text-secondary small mb-0">
-              Pujas en tiempo real con protección anti-sniping: <strong>+10 s</strong> automáticos en los últimos 30 segundos.
-            </p>
-          </div>
-          <div class="col-lg-6">
-            <div class="row g-2 justify-content-lg-end">
-              <div class="col-12 col-sm-6 col-lg-5">
-                <select class="form-select form-select-sm" aria-label="Filtrar por categoría">
-                  <option selected>Todas las categorías</option>
-                  <option>Tecnología</option>
-                  <option>Sneakers</option>
-                  <option>Fotografía</option>
-                  <option>Coleccionismo</option>
-                </select>
-              </div>
-              <div class="col-12 col-sm-6 col-lg-5">
-                <select class="form-select form-select-sm" aria-label="Ordenar subastas">
-                  <option selected>Terminan antes</option>
-                  <option>Menor precio</option>
-                  <option>Más pujas</option>
-                </select>
-              </div>
-            </div>
+
+      <!-- 1. Barra de búsqueda centrada y ancha encima de las categorías -->
+      <section aria-label="Buscador de subastas" class="bg-white border rounded-3 p-2 p-md-3 mb-3 shadow-sm">
+        <div class="row justify-content-center">
+          <div class="col-12 col-md-9 col-lg-7">
+            <form id="catalog-search-form" class="input-group">
+              <span class="input-group-text bg-light border-end-0 text-secondary">
+                <i class="bi bi-search"></i>
+              </span>
+              <input
+                type="search"
+                id="catalog-search-input"
+                class="form-control border-start-0"
+                placeholder="Buscar subastas por título, producto o palabra clave..."
+                aria-label="Buscar subastas"
+              />
+              <button class="btn btn-primary fw-semibold px-4" type="submit">Buscar</button>
+            </form>
           </div>
         </div>
       </section>
 
-      <!-- Grid responsive de tarjetas -->
-      <section aria-label="Listado de subastas activas">
-        <div id="auctions-grid" class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-4"></div>
+      <!-- 2. Tira de categorías en una línea con botón izquierdo (ocultar filtros) y derecho (desplegar categorías) -->
+      <section aria-label="Categorías rápidas" class="bg-white border rounded-3 p-2 p-md-3 mb-4 shadow-sm">
+        <div class="d-flex align-items-start gap-2">
+          <!-- Botón izquierdo: mostrar/ocultar panel de filtros -->
+          <button
+            type="button"
+            id="btn-toggle-sidebar"
+            class="btn btn-outline-primary btn-sm flex-shrink-0"
+            aria-expanded="true"
+            aria-controls="catalog-sidebar"
+            title="Mostrar u ocultar filtros"
+          >
+            <i class="bi bi-sliders"></i>
+          </button>
+
+          <!-- Buscador de categoría fijo a la izquierda (no pierde foco) -->
+          <div class="py-1 flex-shrink-0">
+            <input
+              type="search"
+              id="category-search-input"
+              class="form-control form-control-sm rounded-pill catalog-cat-search"
+              placeholder="Buscar categoría..."
+              aria-label="Buscar categoría"
+            />
+          </div>
+
+          <!-- Fila de categorías -->
+          <div id="category-pills" class="catalog-pills-strip flex-grow-1">
+            <button type="button" class="btn btn-primary btn-sm catalog-pill-btn" data-category-pill="">
+              <i class="bi bi-grid-fill me-1"></i>Todas
+            </button>
+            <button type="button" class="btn btn-outline-danger btn-sm catalog-pill-btn" id="pill-ending-soon">
+              <i class="bi bi-lightning-charge-fill me-1"></i>Cierres &lt; 2 min
+            </button>
+          </div>
+
+          <!-- Botón derecho: desplegar/plegar todas las categorías -->
+          <button
+            type="button"
+            id="btn-toggle-categories"
+            class="btn btn-outline-secondary btn-sm flex-shrink-0"
+            aria-expanded="false"
+            aria-controls="category-pills"
+            title="Mostrar todas las categorías"
+          >
+            <i class="bi bi-chevron-down"></i>
+          </button>
+        </div>
       </section>
 
-      <!-- Paginación Bootstrap -->
-      <nav aria-label="Paginación del catálogo" class="mt-4 d-flex justify-content-center">
-        <ul class="pagination pagination-sm mb-0">
-          <li class="page-item disabled"><a class="page-link" href="#">Anterior</a></li>
-          <li class="page-item active"><a class="page-link" href="#">1</a></li>
-          <li class="page-item"><a class="page-link" href="#">2</a></li>
-          <li class="page-item"><a class="page-link" href="#">3</a></li>
-          <li class="page-item"><a class="page-link" href="#">Siguiente</a></li>
-        </ul>
-      </nav>
+      <!-- 2. Layout: Filtros a la izquierda (ocultable) + Grid principal a la derecha -->
+      <div class="row g-4">
+
+        <!-- Sidebar de filtros a la izquierda -->
+        <aside id="catalog-sidebar" class="col-lg-3">
+          <div class="card border shadow-sm rounded-3">
+            <div class="card-body p-3">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0"><i class="bi bi-funnel me-1"></i>Filtros</h2>
+                <button type="button" id="btn-clear-filters" class="btn btn-link btn-sm p-0 text-decoration-none">
+                  Limpiar
+                </button>
+              </div>
+
+              <!-- Estado -->
+              <div class="mb-3">
+                <label for="filter-status" class="form-label small fw-semibold text-secondary">Estado</label>
+                <select id="filter-status" class="form-select form-select-sm">
+                  <option value="ACTIVE" selected>En directo (ACTIVE)</option>
+                  <option value="ENDED">Finalizadas (ENDED)</option>
+                  <option value="">Todas</option>
+                </select>
+              </div>
+
+              <!-- Rango de precio -->
+              <div class="mb-3">
+                <span class="form-label small fw-semibold text-secondary d-block">Precio actual (€)</span>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <input type="number" id="filter-min-price" class="form-control form-control-sm" placeholder="Mín" min="0" step="1" />
+                  </div>
+                  <div class="col-6">
+                    <input type="number" id="filter-max-price" class="form-control form-control-sm" placeholder="Máx" min="0" step="1" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Solo cierres inminentes -->
+              <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" id="filter-ending-soon" />
+                <label class="form-check-label small" for="filter-ending-soon">
+                  Solo cierres &lt; 2 min
+                </label>
+              </div>
+
+              <button type="button" id="btn-apply-filters" class="btn btn-primary btn-sm w-100">
+                Aplicar filtros
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Contenido principal: barra de resultados + grid + paginación -->
+        <section id="catalog-main" class="col-lg-9" aria-label="Listado de subastas">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 bg-white border rounded-3 px-3 py-2 mb-3 shadow-sm">
+            <div class="small text-secondary" id="results-summary">Cargando subastas...</div>
+
+            <div class="d-flex flex-wrap align-items-center gap-3 ms-auto">
+              <div class="d-flex align-items-center gap-2">
+                <label for="sort-select" class="small text-secondary text-nowrap mb-0">Ordenar:</label>
+                <select id="sort-select" class="form-select form-select-sm" style="width: auto;">
+                  <option value="endsAt_asc" selected>Terminan antes</option>
+                  <option value="price_asc">Menor precio</option>
+                  <option value="price_desc">Mayor precio</option>
+                  <option value="bids_desc">Más pujas</option>
+                </select>
+              </div>
+
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="filter-hide-ended" />
+                <label class="form-check-label small text-secondary text-nowrap" for="filter-hide-ended">
+                  Ocultar finalizadas
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Estado de carga / error / vacío -->
+          <div id="catalog-status-box" class="d-none"></div>
+
+          <!-- Grid responsive de tarjetas -->
+          <div id="auctions-grid" class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4"></div>
+
+          <!-- Paginación -->
+          <nav aria-label="Paginación del catálogo" class="mt-4 d-flex justify-content-center">
+            <ul id="catalog-pagination" class="pagination pagination-sm mb-0"></ul>
+          </nav>
+        </section>
+
+      </div>
     </main>
 
-    <!-- Footer inyectado por JS desde src/components/layout/footer.js -->
+    <!-- Footer inyectado por JS -->
     <div id="app-footer"></div>
 
     <script type="module" src="/src/main.js"></script>

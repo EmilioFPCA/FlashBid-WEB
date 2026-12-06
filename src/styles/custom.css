@@ -160,3 +160,54 @@ body {
   border-color: #306575;
   color: #FFFFFF;
 }
+
+/* ── Catálogo (Hero + Pills TikTok Shop + Sidebar Amazon) ── */
+.catalog-hero {
+  background: linear-gradient(135deg, #306575 0%, #234b57 100%);
+  color: #ffffff;
+  border-radius: 0.9rem;
+  box-shadow: 0 10px 26px rgba(48, 101, 117, 0.18);
+}
+
+.catalog-featured-mini {
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 0.75rem;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.catalog-featured-mini:hover {
+  transform: translateY(-2px);
+  background-color: rgba(255, 255, 255, 0.18);
+}
+
+.catalog-featured-mini img {
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 0.5rem;
+}
+
+.catalog-pills-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.2rem;
+  max-height: 2.5rem;
+  overflow: hidden;
+  transition: max-height 0.25s ease;
+}
+
+.catalog-pills-strip.is-expanded {
+  max-height: 500px;
+}
+
+.catalog-pill-btn {
+  white-space: nowrap;
+  border-radius: 999px;
+}
+
+.catalog-cat-search {
+  width: 175px;
+  flex-shrink: 0;
+}

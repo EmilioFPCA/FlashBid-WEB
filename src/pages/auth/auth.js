@@ -7,7 +7,8 @@ import * as bootstrap from 'bootstrap';
 
 import { renderHeader, initHeader } from '../../components/layout/header.js';
 import { renderFooter } from '../../components/layout/footer.js';
-import { showInfoToast } from '../../utils/alerts.js';
+import { authService } from '../../services/authService.js';
+import { showErrorAlert, showSuccessToast } from '../../utils/alerts.js';
 
 // Inyección de layout
 document.getElementById('app-header').innerHTML = renderHeader({ activePage: '' });
@@ -23,13 +24,65 @@ if (params.get('tab') === 'register') {
   }
 }
 
-// Placeholder sin lógica de backend aún definida
-document.getElementById('login-form')?.addEventListener('submit', (e) => {
+// ── LOGIN REAL ───────────────────────────────────────────────────────────────
+document.getElementById('login-form')?.addEventListener('submit', async (e) => {
   e.preventDefault();
-  showInfoToast('Login pendiente de conectar con la API Spring Boot');
+  const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+
+  if (!email || !password) {
+    showErrorAlert('Campos incompletos', 'Introduce tu correo electrónico y contraseña.');
+    return;
+  }
+
+  submitBtn.disabled = true;
+  try {
+    const session = await authService.login({ email, password });
+    await showSuccessToast(`¡Bienvenido, @${session.user.username}!`);
+    window.location.href = '/src/pages/dashboard/index.html';
+  } catch (err) {
+    showErrorAlert('No se pudo iniciar sesión', err.message);
+  } finally {
+    submitBtn.disabled = false;
+  }
 });
 
-document.getElementById('register-form')?.addEventListener('submit', (e) => {
+// ── REGISTRO REAL ────────────────────────────────────────────────────────────
+document.getElementById('register-form')?.addEventListener('submit', async (e) => {
   e.preventDefault();
-  showInfoToast('Registro pendiente de conectar con la API Spring Boot');
+  const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+  const username = document.getElementById('register-username').value.trim();
+  const email = document.getElementById('register-email').value.trim();
+  const password = document.getElementById('register-password').value;
+  const confirm = document.getElementById('register-password-confirm').value;
+  const termsAccepted = document.getElementById('register-terms').checked;
+
+  if (!username || !email || !password || !confirm) {
+    showErrorAlert('Campos incompletos', 'Rellena todos los campos para crear tu cuenta.');
+    return;
+  }
+  if (password.length < 4) {
+    showErrorAlert('Contraseña demasiado corta', 'La contraseña debe tener al menos 4 caracteres.');
+    return;
+  }
+  if (password !== confirm) {
+    showErrorAlert('Las contraseñas no coinciden', 'Comprueba que ambas contraseñas sean iguales.');
+    return;
+  }
+  if (!termsAccepted) {
+    showErrorAlert('Términos de uso', 'Debes aceptar los términos de uso para registrarte.');
+    return;
+  }
+
+  submitBtn.disabled = true;
+  try {
+    const session = await authService.register({ username, email, password });
+    await showSuccessToast(`Cuenta creada. ¡Bienvenido, @${session.user.username}!`);
+    window.location.href = '/src/pages/dashboard/index.html';
+  } catch (err) {
+    showErrorAlert('No se pudo crear la cuenta', err.message);
+  } finally {
+    submitBtn.disabled = false;
+  }
 });

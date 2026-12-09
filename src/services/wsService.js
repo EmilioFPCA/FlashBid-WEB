@@ -43,4 +43,8 @@ export const wsService = {
   subscribeToAuction(auctionId, onEvent) {
     return subscribeToTopic(`/topic/auctions/${auctionId}`, onEvent);
   },
+
+  subscribeToWallet(userId, onEvent) {
+    return subscribeToTopic(`/topic/users/${userId}/wallet`, onEvent);
+  },
 };

@@ -7,16 +7,13 @@ import 'bootstrap/dist/js/bootstrap.bundle.min.js';
 import { renderHeader, initHeader } from './components/layout/header.js';
 import { renderFooter } from './components/layout/footer.js';
 import { renderAuctionCard, getRemainingSeconds } from './components/auctionCard.js';
+import { startCardCountdowns, handleAuctionCardClick } from './components/auctionGrid.js';
+import { renderPagination } from './components/pagination.js';
+import { showEmptyBox, showErrorBox, showLoadingBox } from './components/statusBox.js';
 import { auctionService } from './services/auctionService.js';
 import { wsService } from './services/wsService.js';
 import { auth } from './state/auth.js';
-import { formatCountdown, formatCurrency } from './utils/formatters.js';
-import {
-  FlashSwal,
-  showAuthRequiredAlert,
-  showErrorAlert,
-  showSuccessToast,
-} from './utils/alerts.js';
+import { showErrorAlert, showSuccessToast } from './utils/alerts.js';
 
 const PAGE_SIZE = 9;
 
@@ -108,30 +105,16 @@ async function reloadAuctionsOnly() {
 // ─── ESTADOS DE CARGA / ERROR / VACÍO ────────────────────────────────────────
 
 function showLoadingState() {
-  const statusBox = document.getElementById('catalog-status-box');
-  statusBox.className = 'card border shadow-sm rounded-3 p-5 text-center text-secondary mb-3';
-  statusBox.innerHTML = `
-    <div class="spinner-border text-primary-brand mx-auto mb-2" role="status">
-      <span class="visually-hidden">Cargando...</span>
-    </div>
-    <div class="small">Cargando subastas desde la API...</div>`;
+  showLoadingBox(document.getElementById('catalog-status-box'), 'Cargando subastas desde la API...');
   document.getElementById('auctions-grid').innerHTML = '';
 }
 
 function renderErrorState(message) {
-  const statusBox = document.getElementById('catalog-status-box');
-  statusBox.className = 'card border border-danger border-opacity-25 shadow-sm rounded-3 p-5 text-center mb-3';
-  statusBox.innerHTML = `
-    <div class="text-danger fs-2 mb-2"><i class="bi bi-wifi-off"></i></div>
-    <h2 class="h6 fw-bold mb-1">No se pudo cargar el catálogo</h2>
-    <p class="small text-secondary mb-3">${message}</p>
-    <div>
-      <button type="button" class="btn btn-primary btn-sm" id="btn-retry-catalog">
-        <i class="bi bi-arrow-clockwise me-1"></i>Reintentar
-      </button>
-    </div>`;
-
-  document.getElementById('btn-retry-catalog')?.addEventListener('click', loadCatalogData);
+  showErrorBox(document.getElementById('catalog-status-box'), {
+    title: 'No se pudo cargar el catálogo',
+    message,
+    onRetry: loadCatalogData,
+  });
   document.getElementById('auctions-grid').innerHTML = '';
   document.getElementById('catalog-pagination').innerHTML = '';
   document.getElementById('results-summary').textContent = 'Sin conexión con la API';
@@ -296,80 +279,25 @@ function renderCatalog() {
       : `Mostrando ${start + 1}–${start + pageItems.length} de ${total} subastas`;
 
   if (pageItems.length === 0) {
-    statusBox.className = 'card border shadow-sm rounded-3 p-5 text-center mb-3';
-    statusBox.innerHTML = `
-      <div class="text-secondary fs-2 mb-2"><i class="bi bi-search"></i></div>
-      <h2 class="h6 fw-bold mb-1">No hay subastas que coincidan</h2>
-      <p class="small text-secondary mb-0">Prueba a cambiar los filtros o la búsqueda.</p>`;
+    showEmptyBox(statusBox, {
+      icon: 'bi-search',
+      title: 'No hay subastas que coincidan',
+      message: 'Prueba a cambiar los filtros o la búsqueda.',
+    });
     grid.innerHTML = '';
   } else {
     statusBox.className = 'd-none';
     grid.innerHTML = pageItems.map(renderAuctionCard).join('');
   }
 
-  renderPagination(totalPages);
+  document.getElementById('catalog-pagination').innerHTML = renderPagination(state.page, totalPages);
 }
 
-function renderPagination(totalPages) {
-  const ul = document.getElementById('catalog-pagination');
-  if (totalPages <= 1) {
-    ul.innerHTML = '';
-    return;
-  }
-
-  const prevDisabled = state.page === 0 ? 'disabled' : '';
-  const nextDisabled = state.page >= totalPages - 1 ? 'disabled' : '';
-
-  let html = `
-    <li class="page-item ${prevDisabled}">
-      <button type="button" class="page-link" data-page="${state.page - 1}">Anterior</button>
-    </li>`;
-
-  for (let i = 0; i < totalPages; i++) {
-    html += `
-      <li class="page-item ${i === state.page ? 'active' : ''}">
-        <button type="button" class="page-link" data-page="${i}">${i + 1}</button>
-      </li>`;
-  }
-
-  html += `
-    <li class="page-item ${nextDisabled}">
-      <button type="button" class="page-link" data-page="${state.page + 1}">Siguiente</button>
-    </li>`;
-
-  ul.innerHTML = html;
-}
-
-// ─── CRONÓMETROS EN VIVO ─────────────────────────────────────────────────────
+// ─── CRONÓMETROS EN VIVO (reutilizado de auctionGrid.js) ─────────────────────
 
 function startCountdowns() {
   if (state.countdownTimerId) clearInterval(state.countdownTimerId);
-
-  state.countdownTimerId = setInterval(() => {
-    document.querySelectorAll('article[data-auction-id]').forEach((card) => {
-      const endsAt = card.dataset.endsAt;
-      if (!endsAt) return;
-
-      const rem = Math.max(0, Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000));
-      const total = Number(card.dataset.totalSeconds || 900);
-      const timerBadge = card.querySelector('[data-timer]');
-      const bar = card.querySelector('.progress-bar');
-
-      if (timerBadge) {
-        timerBadge.innerHTML = `<i class="bi bi-stopwatch me-1"></i>${rem <= 0 ? 'FINALIZADA' : formatCountdown(rem)}`;
-        timerBadge.classList.toggle('bg-danger', rem > 0 && rem <= 30);
-        timerBadge.classList.toggle('bg-dark', rem > 30);
-        timerBadge.classList.toggle('bg-secondary', rem <= 0);
-      }
-
-      if (bar) {
-        const pct = rem <= 0 ? 0 : Math.min(100, Math.max(4, Math.round((rem / total) * 100)));
-        bar.style.width = `${pct}%`;
-        bar.classList.toggle('bg-danger', rem > 0 && rem <= 30);
-        bar.classList.toggle('bg-primary', rem > 30);
-      }
-    });
-  }, 1000);
+  state.countdownTimerId = startCardCountdowns('#auctions-grid');
 }
 
 // ─── EVENTOS ─────────────────────────────────────────────────────────────────
@@ -521,69 +449,13 @@ document.getElementById('catalog-pagination').addEventListener('click', (e) => {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
-document.getElementById('auctions-grid').addEventListener('click', async (e) => {
-  const bidBtn = e.target.closest('[data-quick-bid]');
-  if (bidBtn) {
-    if (!auth.isLoggedIn) {
-      showAuthRequiredAlert();
-      return;
-    }
-
-    const auctionId = Number(bidBtn.dataset.auctionId);
-    const amount = Number(bidBtn.dataset.bidAmount);
-    const auction = state.auctions.find((a) => Number(a.id) === auctionId);
-    const isLeading =
-      auction &&
-      ((auction.winnerId != null && Number(auction.winnerId) === Number(auth.user?.id)) ||
-        (auction.winnerUsername && auction.winnerUsername === auth.user?.username));
-
-    if (isLeading) {
-      const res = await FlashSwal.fire({
-        icon: 'warning',
-        title: 'Ya vas ganando esta subasta',
-        text: `¿Seguro que quieres subir tu propia puja a ${formatCurrency(amount)}?`,
-        showCancelButton: true,
-        confirmButtonText: 'Sí, pujar',
-        cancelButtonText: 'Cancelar',
-      });
-      if (!res.isConfirmed) return;
-    }
-
-    bidBtn.disabled = true;
-
-    try {
-      await auctionService.placeBid(auctionId, {
-        bidderId: auth.user.id,
-        amount,
-      });
-      showSuccessToast(`Puja de ${formatCurrency(amount)} registrada`);
-      await reloadAuctionsOnly();
-    } catch (err) {
-      showErrorAlert('No se pudo realizar la puja', err.message);
-    } finally {
-      bidBtn.disabled = false;
-    }
-    return;
-  }
-
-  const watchBtn = e.target.closest('[data-watchlist-btn]');
-  if (watchBtn) {
-    if (!auth.isLoggedIn) {
-      showAuthRequiredAlert();
-      return;
-    }
-
-    const auctionId = Number(watchBtn.dataset.auctionId);
-    try {
-      await auctionService.addToWatchlist(auth.user.id, auctionId);
-      watchBtn.classList.remove('btn-outline-secondary');
-      watchBtn.classList.add('btn-danger');
-      watchBtn.innerHTML = '<i class="bi bi-heart-fill"></i>';
-      showSuccessToast('Añadida a tu Watchlist');
-    } catch (err) {
-      showErrorAlert('Error en Watchlist', err.message);
-    }
-  }
+document.getElementById('auctions-grid').addEventListener('click', (e) => {
+  handleAuctionCardClick({
+    event: e,
+    getAuctionById: (id) => state.auctions.find((a) => Number(a.id) === id),
+    onBidSuccess: reloadAuctionsOnly,
+    watchlistMode: 'add',
+  });
 });
 
 function connectCatalogWebSocket() {

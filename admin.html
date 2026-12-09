@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlashBid — Panel de Administración</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="d-flex flex-column min-vh-100">
+    <div id="app-header"></div>
+
+    <main class="container py-4 flex-grow-1">
+      <section class="bg-white border rounded-3 p-3 p-md-4 mb-4 shadow-sm">
+        <span class="badge bg-danger bg-opacity-10 text-danger fw-semibold mb-2">
+          <i class="bi bi-shield-lock-fill me-1"></i>SOLO ADMINISTRADORES
+        </span>
+        <h1 class="h3 fw-bold mb-1">Panel de Administración</h1>
+        <p class="text-secondary small mb-0">
+          Gestión CRUD de categorías, moderación de usuarios y supervisión de subastas de FlashBid.
+        </p>
+      </section>
+
+      <div id="admin-status-box" class="card border shadow-sm rounded-3 p-5 text-center text-secondary">
+        <div class="spinner-border text-primary-brand mx-auto mb-2" role="status">
+          <span class="visually-hidden">Cargando...</span>
+        </div>
+        <div class="small">Cargando panel de administración...</div>
+      </div>
+
+      <div id="admin-content" class="d-none">
+        <ul class="nav nav-tabs mb-4" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active fw-semibold" data-bs-toggle="tab" data-bs-target="#tab-categories" type="button" role="tab">
+              <i class="bi bi-tags me-1"></i>Categorías
+              <span id="admin-tab-cat-count" class="badge bg-light text-secondary border ms-1">0</span>
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#tab-users" type="button" role="tab">
+              <i class="bi bi-people me-1"></i>Usuarios
+              <span id="admin-tab-users-count" class="badge bg-light text-secondary border ms-1">0</span>
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#tab-auctions" type="button" role="tab">
+              <i class="bi bi-hammer me-1"></i>Subastas
+              <span id="admin-tab-auctions-count" class="badge bg-light text-secondary border ms-1">0</span>
+            </button>
+          </li>
+        </ul>
+
+        <div class="tab-content">
+          <!-- TAB 1: CATEGORÍAS -->
+          <div class="tab-pane fade show active" id="tab-categories" role="tabpanel">
+            <div class="row g-4">
+              <div class="col-lg-4">
+                <div class="card border shadow-sm rounded-3">
+                  <div class="card-body p-3 p-md-4">
+                    <h2 id="cat-form-title" class="h6 fw-bold mb-3">Nueva categoría</h2>
+                    <form id="admin-category-form" class="d-grid gap-3" novalidate>
+                      <input type="hidden" id="cat-edit-id" />
+                      <div>
+                        <label for="cat-name" class="form-label small fw-semibold">Nombre *</label>
+                        <input type="text" id="cat-name" class="form-control form-control-sm" placeholder="Ej. N64" required />
+                      </div>
+                      <div>
+                        <label for="cat-description" class="form-label small fw-semibold">Descripción</label>
+                        <textarea id="cat-description" class="form-control form-control-sm" rows="2" placeholder="Descripción breve..."></textarea>
+                      </div>
+                      <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm flex-grow-1 fw-semibold">Guardar</button>
+                        <button type="button" id="btn-cat-cancel" class="btn btn-outline-secondary btn-sm d-none">Cancelar</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-lg-8">
+                <div class="card border shadow-sm rounded-3">
+                  <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                      <thead class="table-light">
+                        <tr class="small text-secondary">
+                          <th>ID</th>
+                          <th>Nombre</th>
+                          <th>Descripción</th>
+                          <th class="text-end">Acciones</th>
+                        </tr>
+                      </thead>
+                      <tbody id="admin-categories-tbody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: USUARIOS -->
+          <div class="tab-pane fade" id="tab-users" role="tabpanel">
+            <div class="card border shadow-sm rounded-3">
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="table-light">
+                    <tr class="small text-secondary">
+                      <th>ID</th>
+                      <th>Usuario</th>
+                      <th>Email</th>
+                      <th>Rol</th>
+                      <th>Saldo</th>
+                      <th>Estado</th>
+                      <th class="text-end">Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-users-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: SUBASTAS -->
+          <div class="tab-pane fade" id="tab-auctions" role="tabpanel">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div class="btn-group btn-group-sm" role="group" id="admin-auctions-filters">
+                <button type="button" class="btn btn-primary" data-admin-auction-status="">Todas</button>
+                <button type="button" class="btn btn-outline-primary" data-admin-auction-status="ACTIVE">En directo</button>
+                <button type="button" class="btn btn-outline-primary" data-admin-auction-status="DRAFT">Borradores</button>
+                <button type="button" class="btn btn-outline-primary" data-admin-auction-status="ENDED">Finalizadas</button>
+                <button type="button" class="btn btn-outline-primary" data-admin-auction-status="CANCELLED">Canceladas</button>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <input
+                  type="search"
+                  id="admin-auctions-search"
+                  class="form-control form-control-sm"
+                  style="width: 220px;"
+                  placeholder="Buscar por título o vendedor..."
+                />
+                <span id="admin-auctions-count" class="small text-secondary text-nowrap">0 subastas</span>
+              </div>
+            </div>
+
+            <div class="card border shadow-sm rounded-3">
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="table-light">
+                    <tr class="small text-secondary">
+                      <th>ID</th>
+                      <th>Subasta</th>
+                      <th>Vendedor</th>
+                      <th>Precio</th>
+                      <th>Pujas</th>
+                      <th>Estado</th>
+                      <th class="text-end">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-auctions-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div id="app-footer"></div>
+    <script type="module" src="/src/pages/admin/admin.js"></script>
+  </body>
+</html>

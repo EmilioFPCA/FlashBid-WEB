@@ -14,6 +14,7 @@ import { auctionService } from '../../services/auctionService.js';
 import { FlashSwal, showErrorAlert, showInfoToast, showSuccessToast } from '../../utils/alerts.js';
 import { formatCurrency } from '../../utils/formatters.js';
 import { renderAuctionCard, renderDraftCard, getRemainingSeconds } from '../../components/auctionCard.js';
+import { startCardCountdowns, handleAuctionCardClick } from '../../components/auctionGrid.js';
 
 const MODE_STORAGE_KEY = 'flashbid_dashboard_mode';
 const DEFAULT_IMG =
@@ -21,6 +22,7 @@ const DEFAULT_IMG =
 
 let activityChartInstance = null;
 let distributionChartInstance = null;
+let buyerOutcomesChartInstance = null;
 
 const state = {
   mode: 'BUYER',
@@ -29,6 +31,7 @@ const state = {
   userBids: [],
   sellerAuctions: [],
   watchlist: [],
+  timerId: null,
 };
 
 // ─── HEADER & FOOTER ─────────────────────────────────────────────────────────
@@ -77,6 +80,8 @@ async function loadDashboardData() {
     state.watchlist = watchlist;
 
     applyDashboardMode(state.mode);
+    if (state.timerId) clearInterval(state.timerId);
+    state.timerId = startCardCountdowns('#lists-grid');
   } catch (err) {
     showErrorAlert('Error al cargar el Dashboard', err.message);
   }
@@ -98,35 +103,68 @@ function buildBuyerMetrics() {
   const winningNow = activeParticipating.filter((a) => Number(a.winnerId) === userId);
   const outbidNow = activeParticipating.length - winningNow.length;
 
-  const wonAuctions = participatedAuctions.filter(
-    (a) => (a.status === 'ENDED' || getRemainingSeconds(a) <= 0) && Number(a.winnerId) === userId
+  const isEndedAuction = (a) =>
+    a.status === 'ENDED' || (a.status === 'ACTIVE' && getRemainingSeconds(a) <= 0);
+
+  const wonAuctions = state.allAuctions.filter(
+    (a) => isEndedAuction(a) && Number(a.winnerId) === userId
   );
+  const lostAuctions = participatedAuctions.filter(
+    (a) => isEndedAuction(a) && Number(a.winnerId) !== userId
+  );
+  const totalFinished = wonAuctions.length + lostAuctions.length;
+  const winRate = totalFinished > 0 ? Math.round((wonAuctions.length / totalFinished) * 100) : 0;
   const totalSpent = wonAuctions.reduce((sum, a) => sum + Number(a.currentPrice ?? 0), 0);
 
   const closingSoonWatch = state.watchlist.filter(
     (w) => w.auction?.status === 'ACTIVE' && getRemainingSeconds(w.auction) > 0 && getRemainingSeconds(w.auction) <= 300
   ).length;
 
-  // Historial reciente (últimas 6 pujas del usuario)
-  const history = state.userBids.slice(0, 6).map((b) => {
-    const auction = byId.get(Number(b.auctionId));
-    let status = 'OUTBID';
-    if (auction) {
-      const ended = auction.status === 'ENDED' || getRemainingSeconds(auction) <= 0;
-      const isWinner = Number(auction.winnerId) === userId;
-      if (ended && isWinner) status = 'WON';
-      else if (!ended && isWinner) status = 'WINNING';
-    }
-    return {
-      auctionId: b.auctionId,
-      title: auction?.title || b.auctionTitle || `Subasta #${b.auctionId}`,
-      category: auction?.categoryName || 'General',
-      myBid: Number(b.amount),
-      status,
-      when: b.createdAt ? new Date(b.createdAt).toLocaleString('es-ES') : '—',
-      imageUrl: auction?.imageUrl || DEFAULT_IMG,
-    };
-  });
+  // Todas las interacciones de puja del usuario (sin recortar antes de filtrar)
+  const bidHistory = [...state.userBids]
+    .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+    .map((b) => {
+      const auction = byId.get(Number(b.auctionId));
+      const amount = Number(b.amount);
+      let status = 'OUTBID';
+      if (auction) {
+        const ended = isEndedAuction(auction);
+        const isWinner = Number(auction.winnerId) === userId;
+        const isTopBid = amount >= Number(auction.currentPrice ?? 0);
+        if (ended && isWinner && isTopBid) status = 'WINNING_BID';
+        else if (ended) status = 'LOST';
+        else if (!ended && isWinner && isTopBid) status = 'WINNING';
+      }
+      return {
+        type: 'BID',
+        auctionId: b.auctionId,
+        title: auction?.title || b.auctionTitle || `Subasta #${b.auctionId}`,
+        category: auction?.categoryName || 'General',
+        amount,
+        status,
+        timestamp: b.createdAt ? new Date(b.createdAt).getTime() : 0,
+        when: b.createdAt ? new Date(b.createdAt).toLocaleString('es-ES') : '—',
+        imageUrl: auction?.imageUrl || DEFAULT_IMG,
+      };
+    });
+
+  // Compras reales: subastas finalizadas que el usuario ha ganado y pagado
+  const purchaseHistory = [...wonAuctions]
+    .sort((a, b) => new Date(b.endsAt || b.createdAt || 0) - new Date(a.endsAt || a.createdAt || 0))
+    .map((a) => {
+      const dateStr = a.endsAt || a.createdAt;
+      return {
+        type: 'PURCHASE',
+        auctionId: a.id,
+        title: a.title || `Subasta #${a.id}`,
+        category: a.categoryName || 'General',
+        amount: Number(a.currentPrice ?? 0),
+        status: 'WON',
+        timestamp: dateStr ? new Date(dateStr).getTime() : 0,
+        when: dateStr ? new Date(dateStr).toLocaleString('es-ES') : '—',
+        imageUrl: a.imageUrl || DEFAULT_IMG,
+      };
+    });
 
   // Distribución por categorías de pujas del usuario
   const catCounts = new Map();
@@ -189,17 +227,26 @@ function buildBuyerMetrics() {
       },
     ],
     mainPanel: {
-      title: 'Historial reciente de pujas y compras',
-      subtitle: 'Últimas pujas registradas con tu cuenta',
-      badge: `${state.userBids.length} pujas`,
+      title: 'Historial de pujas y compras',
+      subtitle: 'Cada puja realizada y todas las subastas que has ganado',
+      badge: `${bidHistory.length} pujas · ${purchaseHistory.length} compras`,
     },
-    history,
+    history: { bidHistory, purchaseHistory },
     distributionChart: {
       title: 'Categorías donde más pujas',
       subtitle: 'Distribución real de tu actividad',
       labels: catLabels,
       data: catData,
       colors: ['#306575', '#F59E0B', '#16A34A', '#64748B', '#DC2626', '#0EA5E9'],
+    },
+    outcomesChart: {
+      hasResults: totalFinished > 0,
+      won: wonAuctions.length,
+      lost: lostAuctions.length,
+      winRate,
+      labels: totalFinished > 0 ? ['Ganadas', 'Perdidas'] : ['Sin subastas cerradas'],
+      data: totalFinished > 0 ? [wonAuctions.length, lostAuctions.length] : [1],
+      colors: totalFinished > 0 ? ['#16A34A', '#DC2626'] : ['#CBD5E1'],
     },
     activeParticipating,
     recommended,
@@ -315,40 +362,53 @@ function renderKpis(kpis) {
     .join('');
 }
 
-function renderBuyerHistory(history) {
+function renderBuyerHistory({ bidHistory = [], purchaseHistory = [] }) {
   const container = document.getElementById('buyer-history-container');
+
+  const allItems = [...purchaseHistory, ...bidHistory].sort((a, b) => b.timestamp - a.timestamp);
 
   const filterBar = `
     <div class="btn-group btn-group-sm mb-3" role="group" aria-label="Filtrar historial">
       <button type="button" class="btn ${state.historyFilter === 'ALL' ? 'btn-primary' : 'btn-outline-primary'}" data-history-filter="ALL">
-        Todas
+        Todas (${allItems.length})
       </button>
       <button type="button" class="btn ${state.historyFilter === 'BIDS' ? 'btn-primary' : 'btn-outline-primary'}" data-history-filter="BIDS">
-        Pujas
+        Pujas (${bidHistory.length})
       </button>
       <button type="button" class="btn ${state.historyFilter === 'PURCHASES' ? 'btn-primary' : 'btn-outline-primary'}" data-history-filter="PURCHASES">
-        Compras
+        Compras (${purchaseHistory.length})
       </button>
     </div>`;
 
-  const filtered = history.filter((item) => {
-    if (state.historyFilter === 'PURCHASES') return item.status === 'WON';
-    if (state.historyFilter === 'BIDS') return item.status !== 'WON';
-    return true;
-  });
+  let filtered = allItems;
+  if (state.historyFilter === 'PURCHASES') filtered = purchaseHistory;
+  else if (state.historyFilter === 'BIDS') filtered = bidHistory;
 
   if (!filtered.length) {
+    const emptyMsg =
+      state.historyFilter === 'PURCHASES'
+        ? 'Todavía no has ganado ninguna subasta finalizada.'
+        : 'No hay pujas registradas con tu cuenta todavía.';
     container.innerHTML = `
       ${filterBar}
-      <p class="small text-secondary mb-0">No hay registros en esta sección del historial.</p>`;
+      <p class="small text-secondary mb-0">${emptyMsg}</p>`;
     return;
   }
 
   const statusMap = {
-    WINNING: { label: 'Vas ganando', cls: 'bg-success bg-opacity-10 text-success' },
-    OUTBID:  { label: 'Superada',    cls: 'bg-danger bg-opacity-10 text-danger' },
-    WON:     { label: 'Comprada',    cls: 'bg-primary bg-opacity-10 text-primary-brand' },
+    WINNING:     { label: 'Vas ganando',   cls: 'bg-success bg-opacity-10 text-success' },
+    WINNING_BID: { label: 'Puja ganadora', cls: 'bg-success bg-opacity-10 text-success' },
+    OUTBID:      { label: 'Superada',      cls: 'bg-danger bg-opacity-10 text-danger' },
+    LOST:        { label: 'Finalizada',    cls: 'bg-secondary bg-opacity-10 text-secondary' },
+    WON:         { label: 'Comprada',      cls: 'bg-primary bg-opacity-10 text-primary-brand' },
   };
+
+  const amountColLabel =
+    state.historyFilter === 'PURCHASES'
+      ? 'Pagado'
+      : state.historyFilter === 'BIDS'
+        ? 'Tu puja'
+        : 'Importe';
 
   const rows = filtered
     .map((item) => {
@@ -364,7 +424,7 @@ function renderBuyerHistory(history) {
               </div>
             </div>
           </td>
-          <td class="font-mono-tabular fw-bold text-nowrap">${formatCurrency(item.myBid)}</td>
+          <td class="font-mono-tabular fw-bold text-nowrap">${formatCurrency(item.amount)}</td>
           <td class="text-nowrap"><span class="badge ${st.cls}">${st.label}</span></td>
           <td class="text-end text-nowrap">
             <a href="/auction.html?id=${item.auctionId}" class="btn btn-outline-primary btn-sm">Ver sala</a>
@@ -375,12 +435,12 @@ function renderBuyerHistory(history) {
 
   container.innerHTML = `
     ${filterBar}
-    <div class="table-responsive">
+    <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
       <table class="table table-hover align-middle mb-0">
-        <thead class="table-light">
+        <thead class="table-light sticky-top">
           <tr class="small text-secondary">
             <th>Subasta</th>
-            <th>Tu puja</th>
+            <th>${amountColLabel}</th>
             <th>Estado</th>
             <th class="text-end">Acción</th>
           </tr>
@@ -396,6 +456,10 @@ function renderMainPanelAndCharts(mode, data) {
     activityChartInstance = null;
   }
   if (distributionChartInstance) distributionChartInstance.destroy();
+  if (buyerOutcomesChartInstance) {
+    buyerOutcomesChartInstance.destroy();
+    buyerOutcomesChartInstance = null;
+  }
 
   const historyBox = document.getElementById('buyer-history-container');
   const sellerChartBox = document.getElementById('seller-chart-container');
@@ -470,6 +534,55 @@ function renderMainPanelAndCharts(mode, data) {
       },
     },
   });
+
+  const outcomesCard = document.getElementById('buyer-outcomes-card');
+  if (mode === 'BUYER' && outcomesCard && data.outcomesChart) {
+    outcomesCard.classList.remove('d-none');
+    const outcomesSubtitle = document.getElementById('buyer-outcomes-subtitle');
+    const outcomesBadge = document.getElementById('buyer-outcomes-badge');
+
+    if (outcomesSubtitle) {
+      outcomesSubtitle.textContent = data.outcomesChart.hasResults
+        ? `${data.outcomesChart.won} ganadas · ${data.outcomesChart.lost} perdidas`
+        : 'Aún no tienes subastas finalizadas';
+    }
+    if (outcomesBadge) {
+      outcomesBadge.textContent = data.outcomesChart.hasResults
+        ? `${data.outcomesChart.winRate}% acierto`
+        : 'Sin datos';
+      outcomesBadge.className = data.outcomesChart.hasResults
+        ? 'badge bg-success bg-opacity-10 text-success font-mono-tabular'
+        : 'badge bg-light text-secondary border font-mono-tabular';
+    }
+
+    buyerOutcomesChartInstance = new Chart(document.getElementById('buyer-outcomes-chart'), {
+      type: 'doughnut',
+      data: {
+        labels: data.outcomesChart.labels,
+        datasets: [
+          {
+            data: data.outcomesChart.data,
+            backgroundColor: data.outcomesChart.colors,
+            borderWidth: 2,
+            borderColor: '#FFFFFF',
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '64%',
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { boxWidth: 12, padding: 14 },
+          },
+        },
+      },
+    });
+  } else if (outcomesCard) {
+    outcomesCard.classList.add('d-none');
+  }
 }
 
 function renderSectionHeader(title, badge, badgeClass) {
@@ -642,64 +755,17 @@ document.getElementById('buyer-history-container')?.addEventListener('click', (e
   renderBuyerHistory(buyerData.history);
 });
 
-// Acciones sobre tarjetas dentro del Dashboard (Watchlist, Puja rápida y Publicar borrador)
+// Acciones sobre tarjetas dentro del Dashboard (reutiliza auctionGrid.js + publicar borrador)
 document.getElementById('lists-grid').addEventListener('click', async (e) => {
-  // 1. Añadir a Watchlist
-  const watchBtn = e.target.closest('[data-watchlist-btn]');
-  if (watchBtn) {
-    const auctionId = Number(watchBtn.dataset.auctionId);
-    try {
-      await auctionService.addToWatchlist(auth.user.id, auctionId);
-      watchBtn.classList.remove('btn-outline-secondary');
-      watchBtn.classList.add('btn-danger');
-      watchBtn.innerHTML = '<i class="bi bi-heart-fill"></i>';
-      showSuccessToast('Añadida a tu Watchlist');
-    } catch (err) {
-      showErrorAlert('Error en Watchlist', err.message);
-    }
-    return;
-  }
+  const handled = await handleAuctionCardClick({
+    event: e,
+    getAuctionById: (id) => state.allAuctions.find((a) => Number(a.id) === id),
+    onBidSuccess: loadDashboardData,
+    watchlistMode: 'add',
+  });
+  if (handled) return;
 
-  // 2. Puja rápida desde tarjeta
-  const bidBtn = e.target.closest('[data-quick-bid]');
-  if (bidBtn) {
-    const auctionId = Number(bidBtn.dataset.auctionId);
-    const amount = Number(bidBtn.dataset.bidAmount);
-    const auction = state.allAuctions.find((a) => Number(a.id) === auctionId);
-    const isLeading =
-      auction &&
-      ((auction.winnerId != null && Number(auction.winnerId) === Number(auth.user?.id)) ||
-        (auction.winnerUsername && auction.winnerUsername === auth.user?.username));
-
-    if (isLeading) {
-      const res = await FlashSwal.fire({
-        icon: 'warning',
-        title: 'Ya vas ganando esta subasta',
-        text: `¿Seguro que quieres subir tu propia puja a ${formatCurrency(amount)}?`,
-        showCancelButton: true,
-        confirmButtonText: 'Sí, pujar',
-        cancelButtonText: 'Cancelar',
-      });
-      if (!res.isConfirmed) return;
-    }
-
-    bidBtn.disabled = true;
-    try {
-      await auctionService.placeBid(auctionId, {
-        bidderId: auth.user.id,
-        amount,
-      });
-      showSuccessToast(`Puja de ${formatCurrency(amount)} registrada`);
-      await loadDashboardData();
-    } catch (err) {
-      showErrorAlert('No se pudo realizar la puja', err.message);
-    } finally {
-      bidBtn.disabled = false;
-    }
-    return;
-  }
-
-  // 3. Publicar borrador (Modo Vendedor)
+  // Publicar borrador (Modo Vendedor)
   const publishBtn = e.target.closest('.btn-flash');
   const article = publishBtn?.closest('article[data-auction-id]');
   if (!publishBtn || !article || state.mode !== 'SELLER') return;

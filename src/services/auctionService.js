@@ -30,6 +30,26 @@ export const auctionService = {
     return Array.isArray(data) ? data : (data?.content ?? []);
   },
 
+  async createCategory(payload) {
+    return apiFetch('/categories', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async updateCategory(id, payload) {
+    return apiFetch(`/categories/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async deleteCategory(id) {
+    return apiFetch(`/categories/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
   async createAuction(payload) {
     return apiFetch('/auctions', {
       method: 'POST',
@@ -37,8 +57,27 @@ export const auctionService = {
     });
   },
 
+  async updateAuction(id, payload) {
+    return apiFetch(`/auctions/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async deleteAuction(id) {
+    return apiFetch(`/auctions/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
   async publishAuction(id) {
     return apiFetch(`/auctions/${id}/publish`, {
+      method: 'PATCH',
+    });
+  },
+
+  async cancelAuction(id) {
+    return apiFetch(`/auctions/${id}/cancel`, {
       method: 'PATCH',
     });
   },

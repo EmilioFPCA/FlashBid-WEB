@@ -514,7 +514,11 @@ document.getElementById('btn-detail-watchlist')?.addEventListener('click', async
     btn.innerHTML = '<i class="bi bi-heart-fill me-1"></i>Guardada';
     showSuccessToast('Añadida a tu Watchlist');
   } catch (err) {
-    showErrorAlert('Error en Watchlist', err.message);
+    const rawMsg = err?.message || '';
+    const friendlyMsg = /SCHEDULED|ACTIVE|DRAFT|ENDED/i.test(rawMsg)
+      ? 'Esta subasta ya ha finalizado o no está disponible para seguirla.'
+      : rawMsg || 'No se pudo guardar esta subasta en tu lista de seguimiento.';
+    showErrorAlert('No se pudo añadir a tu Watchlist', friendlyMsg);
   }
 });
 

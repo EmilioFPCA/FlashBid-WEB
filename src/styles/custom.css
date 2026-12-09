@@ -38,7 +38,93 @@ body {
   --bs-btn-hover-border-color: #306575;
 }
 
-/* Botón destacado para puja rápida / acción frenética */
+/* Zona de subida de imágenes (drag & drop) */
+.upload-dropzone {
+  border: 2px dashed var(--bs-border-color);
+  background-color: #ffffff;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.upload-dropzone:hover,
+.upload-dropzone.is-dragover {
+  border-color: var(--bs-primary);
+  background-color: rgba(48, 101, 117, 0.05);
+}
+
+/* Modal de pago estilo Stripe */
+.stripe-modal {
+  border-radius: 1rem;
+}
+
+.stripe-modal-header {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #306575 100%);
+}
+
+.stripe-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.stripe-input-group .stripe-input-top {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.stripe-input-group .stripe-input-bl {
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.stripe-input-group .stripe-input-br {
+  border-top: 0;
+  border-left: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.stripe-input:focus {
+  position: relative;
+  z-index: 2;
+  border-color: #635bff;
+  box-shadow: 0 0 0 0.2rem rgba(99, 91, 255, 0.2);
+}
+
+.stripe-card-brand {
+  position: absolute;
+  right: 0.65rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+
+.btn-stripe {
+  background-color: #635bff;
+  border-color: #635bff;
+  color: #ffffff;
+  border-radius: 0.5rem;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.btn-stripe:hover,
+.btn-stripe:focus-visible {
+  background-color: #5147e5;
+  border-color: #5147e5;
+  color: #ffffff;
+}
 .btn-flash {
   background-color: var(--flash-accent);
   border-color: var(--flash-accent);
@@ -192,8 +278,8 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  padding: 0.2rem;
-  max-height: 2.5rem;
+  padding: 0.25rem 0.2rem;
+  max-height: 2.6rem;
   overflow: hidden;
   transition: max-height 0.25s ease;
 }

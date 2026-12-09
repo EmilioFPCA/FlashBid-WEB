@@ -8,10 +8,18 @@ import { renderHeader, initHeader } from '../../components/layout/header.js';
 import { renderFooter } from '../../components/layout/footer.js';
 import { auth } from '../../state/auth.js';
 import { userService } from '../../services/userService.js';
+import { uploadService } from '../../services/uploadService.js';
+import { wsService } from '../../services/wsService.js';
+import { showAuthRequiredBox, showErrorBox } from '../../components/statusBox.js';
+import { openWalletCheckoutModal } from '../../components/walletCheckoutModal.js';
 import { formatCurrency } from '../../utils/formatters.js';
-import { showErrorAlert, showSuccessToast } from '../../utils/alerts.js';
+import { showErrorAlert, showInfoToast, showSuccessToast } from '../../utils/alerts.js';
 
 let currentUser = null;
+let walletWsClient = null;
+let selectedAvatarFile = null;
+let currentAvatarUrl = null;
+let avatarPreviewObjectUrl = null;
 
 function mountHeader() {
   document.getElementById('app-header').innerHTML = renderHeader({ activePage: 'profile' });
@@ -32,14 +40,11 @@ async function loadProfile() {
 
   if (!auth.isLoggedIn || !auth.user?.id) {
     contentBox.classList.add('d-none');
-    statusBox.className = 'card border shadow-sm rounded-3 p-5 text-center';
-    statusBox.innerHTML = `
-      <div class="text-primary-brand fs-2 mb-2"><i class="bi bi-person-lock"></i></div>
-      <h1 class="h5 fw-bold mb-1">Inicia sesión para ver tu perfil</h1>
-      <p class="small text-secondary mb-3">Necesitas una cuenta activa para gestionar tu saldo y tus datos.</p>
-      <div>
-        <a href="/src/pages/auth/index.html" class="btn btn-primary btn-sm px-4">Ir a Login / Registro</a>
-      </div>`;
+    showAuthRequiredBox(statusBox, {
+      icon: 'bi-person-lock',
+      title: 'Inicia sesión para ver tu perfil',
+      message: 'Necesitas una cuenta activa para gestionar tu saldo y tus datos.',
+    });
     return;
   }
 
@@ -48,28 +53,91 @@ async function loadProfile() {
     statusBox.classList.add('d-none');
     contentBox.classList.remove('d-none');
     renderProfile(currentUser);
+    connectWalletWebSocket(currentUser.id);
   } catch (err) {
     contentBox.classList.add('d-none');
-    statusBox.className = 'card border border-danger border-opacity-25 shadow-sm rounded-3 p-5 text-center';
-    statusBox.innerHTML = `
-      <div class="text-danger fs-2 mb-2"><i class="bi bi-wifi-off"></i></div>
-      <h1 class="h5 fw-bold mb-1">No se pudo cargar tu perfil</h1>
-      <p class="small text-secondary mb-3">${err.message}</p>
-      <div>
-        <button type="button" class="btn btn-primary btn-sm" id="btn-retry-profile">Reintentar</button>
-      </div>`;
-    document.getElementById('btn-retry-profile')?.addEventListener('click', loadProfile);
+    showErrorBox(statusBox, {
+      title: 'No se pudo cargar tu perfil',
+      message: err.message,
+      onRetry: loadProfile,
+    });
     showErrorAlert('Error al cargar perfil', err.message);
   }
 }
 
-function renderProfile(user) {
-  const avatarBox = document.getElementById('profile-avatar-box');
-  if (user.avatarUrl) {
-    avatarBox.innerHTML = `<img src="${user.avatarUrl}" alt="${user.username}" class="rounded-circle w-100 h-100" style="object-fit: cover;" />`;
-  } else {
-    avatarBox.textContent = (user.username || 'U').charAt(0).toUpperCase();
+function connectWalletWebSocket(userId) {
+  if (walletWsClient) {
+    walletWsClient.deactivate();
+    walletWsClient = null;
   }
+
+  walletWsClient = wsService.subscribeToWallet(userId, (event) => {
+    if (!currentUser) return;
+    currentUser = {
+      ...currentUser,
+      balance: event.balance,
+      reservedBalance: event.reservedBalance,
+    };
+    document.getElementById('wallet-balance').textContent = formatCurrency(Number(event.balance ?? 0));
+    document.getElementById('wallet-reserved').textContent = formatCurrency(Number(event.reservedBalance ?? 0));
+
+    if (event.reason === 'OUTBID_REFUND') {
+      showInfoToast('Te han superado en una subasta: saldo devuelto a disponible');
+    } else if (event.reason === 'AUCTION_SOLD') {
+      showSuccessToast('¡Subasta vendida! Ingreso añadido a tu saldo');
+    }
+  });
+
+  window.addEventListener('beforeunload', () => {
+    walletWsClient?.deactivate();
+  });
+}
+
+function renderAvatarPreview(username) {
+  const previewSrc = avatarPreviewObjectUrl || currentAvatarUrl;
+  const initial = (username || 'U').charAt(0).toUpperCase();
+
+  ['profile-avatar-box', 'profile-avatar-preview'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (previewSrc) {
+      el.innerHTML = `<img src="${previewSrc}" alt="${username}" class="rounded-circle w-100 h-100" style="object-fit: cover;" />`;
+    } else {
+      el.textContent = initial;
+    }
+  });
+
+  const removeBtn = document.getElementById('btn-remove-avatar');
+  const hintEl = document.getElementById('profile-avatar-hint');
+  if (removeBtn) {
+    removeBtn.classList.toggle('d-none', !previewSrc);
+  }
+  if (hintEl) {
+    if (selectedAvatarFile) {
+      const sizeKb = Math.max(1, Math.round(selectedAvatarFile.size / 1024));
+      hintEl.textContent = `Nueva imagen: ${selectedAvatarFile.name} (${sizeKb} KB) — pulsa Guardar cambios`;
+    } else if (currentAvatarUrl) {
+      hintEl.textContent = 'Foto de perfil actual · Sube otra imagen para cambiarla';
+    } else {
+      hintEl.textContent = 'JPG, PNG, WEBP o GIF · Máximo 5 MB';
+    }
+  }
+}
+
+function resetAvatarState(existingUrl = null) {
+  if (avatarPreviewObjectUrl) {
+    URL.revokeObjectURL(avatarPreviewObjectUrl);
+    avatarPreviewObjectUrl = null;
+  }
+  selectedAvatarFile = null;
+  currentAvatarUrl = existingUrl || null;
+  const input = document.getElementById('profile-avatar-file');
+  if (input) input.value = '';
+}
+
+function renderProfile(user) {
+  resetAvatarState(user.avatarUrl || null);
+  renderAvatarPreview(user.username);
 
   document.getElementById('profile-username-title').textContent = `@${user.username}`;
   document.getElementById('profile-role-badge').textContent = user.role || 'USER';
@@ -83,7 +151,6 @@ function renderProfile(user) {
 
   document.getElementById('profile-username').value = user.username || '';
   document.getElementById('profile-email').value = user.email || '';
-  document.getElementById('profile-avatar-url').value = user.avatarUrl || '';
   document.getElementById('profile-bio').value = user.bio || '';
   document.getElementById('profile-password').value = '';
 }
@@ -96,36 +163,75 @@ document.querySelectorAll('[data-wallet-preset]').forEach((btn) => {
   });
 });
 
-document.getElementById('btn-wallet-deposit')?.addEventListener('click', async () => {
+document.getElementById('btn-wallet-deposit')?.addEventListener('click', () => {
+  if (!currentUser) return;
   const amount = Number(document.getElementById('wallet-amount-input').value);
   if (!amount || amount <= 0) {
     showErrorAlert('Importe no válido', 'Introduce una cantidad mayor que 0 €.');
     return;
   }
 
-  try {
-    currentUser = await userService.deposit(currentUser.id, amount);
-    renderProfile(currentUser);
-    showSuccessToast(`Has ingresado ${formatCurrency(amount)} en tu saldo`);
-  } catch (err) {
-    showErrorAlert('No se pudo ingresar saldo', err.message);
-  }
+  openWalletCheckoutModal({
+    mode: 'deposit',
+    amount,
+    holderName: currentUser.username || '',
+    onConfirm: async () => {
+      currentUser = await userService.deposit(currentUser.id, amount);
+      renderProfile(currentUser);
+      showSuccessToast(`Has ingresado ${formatCurrency(amount)} en tu saldo`);
+    },
+  });
 });
 
-document.getElementById('btn-wallet-withdraw')?.addEventListener('click', async () => {
+document.getElementById('btn-wallet-withdraw')?.addEventListener('click', () => {
+  if (!currentUser) return;
   const amount = Number(document.getElementById('wallet-amount-input').value);
   if (!amount || amount <= 0) {
     showErrorAlert('Importe no válido', 'Introduce una cantidad mayor que 0 €.');
     return;
   }
 
+  openWalletCheckoutModal({
+    mode: 'withdraw',
+    amount,
+    holderName: currentUser.username || '',
+    onConfirm: async () => {
+      currentUser = await userService.withdraw(currentUser.id, amount);
+      renderProfile(currentUser);
+      showSuccessToast(`Has retirado ${formatCurrency(amount)} de tu saldo`);
+    },
+  });
+});
+
+// ─── SUBIDA DE AVATAR ────────────────────────────────────────────────────────
+
+const avatarInput = document.getElementById('profile-avatar-file');
+
+document.getElementById('btn-select-avatar')?.addEventListener('click', () => {
+  avatarInput?.click();
+});
+
+avatarInput?.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
   try {
-    currentUser = await userService.withdraw(currentUser.id, amount);
-    renderProfile(currentUser);
-    showSuccessToast(`Has retirado ${formatCurrency(amount)} de tu saldo`);
+    uploadService.validateImage(file);
   } catch (err) {
-    showErrorAlert('No se pudo retirar saldo', err.message);
+    showErrorAlert('Imagen no válida', err.message);
+    avatarInput.value = '';
+    return;
   }
+  if (avatarPreviewObjectUrl) {
+    URL.revokeObjectURL(avatarPreviewObjectUrl);
+  }
+  selectedAvatarFile = file;
+  avatarPreviewObjectUrl = URL.createObjectURL(file);
+  renderAvatarPreview(currentUser?.username);
+});
+
+document.getElementById('btn-remove-avatar')?.addEventListener('click', () => {
+  resetAvatarState(null);
+  renderAvatarPreview(currentUser?.username);
 });
 
 // ─── GUARDAR PERFIL ──────────────────────────────────────────────────────────
@@ -134,15 +240,31 @@ document.getElementById('profile-edit-form')?.addEventListener('submit', async (
   e.preventDefault();
   if (!currentUser) return;
 
-  const payload = {
-    username: document.getElementById('profile-username').value.trim(),
-    email: document.getElementById('profile-email').value.trim(),
-    bio: document.getElementById('profile-bio').value.trim() || null,
-    avatarUrl: document.getElementById('profile-avatar-url').value.trim() || null,
-    password: document.getElementById('profile-password').value || null,
-  };
+  const submitBtn = e.target.querySelector('button[type="submit"]');
+  const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
 
   try {
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = selectedAvatarFile
+        ? '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Subiendo foto...'
+        : '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Guardando...';
+    }
+
+    let finalAvatarUrl = currentAvatarUrl;
+    if (selectedAvatarFile) {
+      const uploaded = await uploadService.uploadImage(selectedAvatarFile);
+      finalAvatarUrl = uploaded.url;
+    }
+
+    const payload = {
+      username: document.getElementById('profile-username').value.trim(),
+      email: document.getElementById('profile-email').value.trim(),
+      bio: document.getElementById('profile-bio').value.trim() || null,
+      avatarUrl: finalAvatarUrl || null,
+      password: document.getElementById('profile-password').value || null,
+    };
+
     currentUser = await userService.updateProfile(currentUser.id, payload);
     auth.setSession({
       token: auth.token,
@@ -158,6 +280,11 @@ document.getElementById('profile-edit-form')?.addEventListener('submit', async (
     showSuccessToast('Perfil actualizado correctamente');
   } catch (err) {
     showErrorAlert('No se pudo actualizar el perfil', err.message);
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = originalBtnHtml;
+    }
   }
 });
 

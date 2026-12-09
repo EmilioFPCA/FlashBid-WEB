@@ -8,8 +8,9 @@ export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:80
  */
 export async function apiFetch(path, options = {}) {
   const url = `${API_BASE_URL}${path}`;
+  const isFormData = options.body instanceof FormData;
   const headers = {
-    'Content-Type': 'application/json',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...auth.getAuthHeaders(),
     ...(options.headers || {}),
   };

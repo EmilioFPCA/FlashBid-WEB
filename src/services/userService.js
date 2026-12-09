@@ -1,8 +1,20 @@
 import { apiFetch } from './api.js';
 
 export const userService = {
+  async getAll() {
+    const data = await apiFetch('/users');
+    return Array.isArray(data) ? data : (data?.content ?? []);
+  },
+
   async getById(id) {
     return apiFetch(`/users/${id}`);
+  },
+
+  async updateStatus(id, active) {
+    return apiFetch(`/users/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ active }),
+    });
   },
 
   async updateProfile(id, payload) {

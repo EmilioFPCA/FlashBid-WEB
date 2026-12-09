@@ -10,19 +10,24 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="/assets/profile-D0zK2q91.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/footer-C6uk6b1w.js">
+    <script type="module" crossorigin src="/assets/profile-cRp94igJ.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/footer-DpClEfZ1.js">
     <link rel="modulepreload" crossorigin href="/assets/bootstrap.bundle.min-CXFAmCGV.js">
+    <link rel="modulepreload" crossorigin href="/assets/userService-BF5HCw2z.js">
+    <link rel="modulepreload" crossorigin href="/assets/uploadService-knIR9SaA.js">
+    <link rel="modulepreload" crossorigin href="/assets/wsService-DwqMzEgN.js">
+    <link rel="modulepreload" crossorigin href="/assets/statusBox-B-H2pGBn.js">
+    <link rel="modulepreload" crossorigin href="/assets/bootstrap.esm-Bq8kBiXw.js">
     <link rel="modulepreload" crossorigin href="/assets/formatters-BUT5mZr9.js">
-    <link rel="stylesheet" crossorigin href="/assets/footer-Bs8LLDn7.css">
+    <link rel="stylesheet" crossorigin href="/assets/footer-yh8uHDun.css">
   </head>
   <body class="d-flex flex-column min-vh-100">
     <!-- Header inyectado por JS -->
     <div id="app-header"></div>
 
-    <main class="container py-4 flex-grow-1">
+    <main class="container py-4 flex-grow-1 d-flex flex-column justify-content-center">
       <!-- Estado de carga / error / sin login -->
-      <div id="profile-status-box" class="card border shadow-sm rounded-3 p-5 text-center text-secondary">
+      <div id="profile-status-box" class="card border shadow-sm rounded-3 p-5 text-center text-secondary w-100">
         <div class="spinner-border text-primary-brand mx-auto mb-2" role="status">
           <span class="visually-hidden">Cargando...</span>
         </div>
@@ -30,8 +35,8 @@
       </div>
 
       <!-- Contenido del perfil -->
-      <div id="profile-content" class="d-none">
-        <div class="row g-4 align-items-start">
+      <div id="profile-content" class="d-none w-100">
+        <div class="row g-4 align-items-center justify-content-center">
 
           <!-- Columna izquierda: Resumen de perfil + Cartera / Saldo -->
           <div class="col-lg-5 d-flex flex-column gap-4">
@@ -132,8 +137,35 @@
                   </div>
 
                   <div class="col-12">
-                    <label for="profile-avatar-url" class="form-label small fw-semibold">URL del avatar (opcional)</label>
-                    <input type="url" id="profile-avatar-url" class="form-control" placeholder="https://..." />
+                    <label for="profile-avatar-file" class="form-label small fw-semibold">Foto de perfil</label>
+                    <div class="d-flex flex-wrap align-items-center gap-3 p-3 border rounded-3 bg-light">
+                      <div
+                        id="profile-avatar-preview"
+                        class="rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center flex-shrink-0 overflow-hidden"
+                        style="width: 56px; height: 56px; font-size: 1.25rem;"
+                      >
+                        U
+                      </div>
+                      <div class="flex-grow-1 min-w-0">
+                        <input
+                          type="file"
+                          id="profile-avatar-file"
+                          class="d-none"
+                          accept="image/jpeg,image/png,image/webp,image/gif"
+                        />
+                        <div class="d-flex flex-wrap gap-2 mb-1">
+                          <button type="button" id="btn-select-avatar" class="btn btn-outline-primary btn-sm fw-semibold">
+                            <i class="bi bi-upload me-1"></i>Subir imagen
+                          </button>
+                          <button type="button" id="btn-remove-avatar" class="btn btn-outline-danger btn-sm d-none">
+                            <i class="bi bi-trash me-1"></i>Quitar foto
+                          </button>
+                        </div>
+                        <div id="profile-avatar-hint" class="text-secondary text-truncate" style="font-size: 0.75rem;">
+                          JPG, PNG, WEBP o GIF · Máximo 5 MB
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                   <div class="col-12">

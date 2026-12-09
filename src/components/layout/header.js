@@ -62,8 +62,8 @@ export function renderHeader({ activePage = '' } = {}) {
     ? `<a href="/my-auctions.html?new=1" class="btn btn-flash btn-sm text-nowrap">
          <i class="bi bi-plus-lg me-1"></i>Publicar
        </a>
-       <a href="/profile.html" class="navbar-text text-white text-decoration-none small text-nowrap d-none d-xxl-inline" title="Mi perfil y saldo">
-         <i class="bi bi-person-circle me-1"></i>${auth.username}
+       <a href="/profile.html" class="btn btn-outline-light btn-sm text-nowrap d-inline-flex align-items-center gap-1${activePage === 'profile' ? ' active' : ''}" title="Mi perfil y saldo">
+         <i class="bi bi-person-circle"></i><span>${auth.username}</span>
        </a>
        <button type="button" class="btn btn-outline-light btn-sm text-nowrap" id="btn-logout">Salir</button>`
     : `<div class="dropdown">
@@ -215,10 +215,7 @@ export function initHeader({ activePage = '', onAuthChange } = {}) {
   // ── Botón logout ─────────────────────────────────────────────────────────
   document.getElementById('btn-logout')?.addEventListener('click', () => {
     authService.logout();
-    document.getElementById('app-header').innerHTML = renderHeader({ activePage });
-    initHeader({ activePage, onAuthChange });
-    showInfoToast('Has cerrado sesión');
-    onAuthChange?.(auth.isLoggedIn);
+    window.location.href = '/src/pages/auth/index.html';
   });
 
   // ── Guard en nav-links protegidos ────────────────────────────────────────

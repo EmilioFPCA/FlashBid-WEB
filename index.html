@@ -38,14 +38,14 @@
         </div>
       </section>
 
-      <!-- 2. Tira de categorías en una línea con botón izquierdo (ocultar filtros) y derecho (desplegar categorías) -->
+      <!-- 2. Controles rápidos + tira de categorías a ancho completo -->
       <section aria-label="Categorías rápidas" class="bg-white border rounded-3 p-2 p-md-3 mb-4 shadow-sm">
-        <div class="d-flex align-items-start gap-2">
+        <div class="d-flex align-items-center gap-2 mb-2">
           <!-- Botón izquierdo: mostrar/ocultar panel de filtros -->
           <button
             type="button"
             id="btn-toggle-sidebar"
-            class="btn btn-outline-primary btn-sm flex-shrink-0 mt-1"
+            class="btn btn-outline-primary btn-sm flex-shrink-0"
             aria-expanded="true"
             aria-controls="catalog-sidebar"
             title="Mostrar u ocultar filtros"
@@ -53,37 +53,35 @@
             <i class="bi bi-sliders"></i>
           </button>
 
-          <!-- Buscador de categoría fijo a la izquierda (no pierde foco) -->
-          <div class="py-1 flex-shrink-0">
-            <input
-              type="search"
-              id="category-search-input"
-              class="form-control form-control-sm rounded-pill catalog-cat-search"
-              placeholder="Buscar categoría..."
-              aria-label="Buscar categoría"
-            />
-          </div>
-
-          <!-- Fila de categorías -->
-          <div id="category-pills" class="catalog-pills-strip flex-grow-1">
-            <button type="button" class="btn btn-primary btn-sm catalog-pill-btn" data-category-pill="">
-              <i class="bi bi-grid-fill me-1"></i>Todas
-            </button>
-            <button type="button" class="btn btn-outline-danger btn-sm catalog-pill-btn" id="pill-ending-soon">
-              <i class="bi bi-lightning-charge-fill me-1"></i>Cierres &lt; 2 min
-            </button>
-          </div>
+          <!-- Buscador de categoría -->
+          <input
+            type="search"
+            id="category-search-input"
+            class="form-control form-control-sm rounded-pill catalog-cat-search"
+            placeholder="Buscar categoría..."
+            aria-label="Buscar categoría"
+          />
 
           <!-- Botón derecho: desplegar/plegar todas las categorías -->
           <button
             type="button"
             id="btn-toggle-categories"
-            class="btn btn-outline-secondary btn-sm flex-shrink-0 mt-1"
+            class="btn btn-outline-secondary btn-sm flex-shrink-0 ms-auto"
             aria-expanded="false"
             aria-controls="category-pills"
             title="Mostrar todas las categorías"
           >
             <i class="bi bi-chevron-down"></i>
+          </button>
+        </div>
+
+        <!-- Fila de categorías a ancho completo (100 % debajo de los controles) -->
+        <div id="category-pills" class="catalog-pills-strip w-100">
+          <button type="button" class="btn btn-primary btn-sm catalog-pill-btn" data-category-pill="">
+            <i class="bi bi-grid-fill me-1"></i>Todas
+          </button>
+          <button type="button" class="btn btn-outline-danger btn-sm catalog-pill-btn" id="pill-ending-soon">
+            <i class="bi bi-lightning-charge-fill me-1"></i>Cierres &lt; 2 min
           </button>
         </div>
       </section>

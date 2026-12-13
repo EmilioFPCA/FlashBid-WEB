@@ -285,7 +285,7 @@ body {
 }
 
 .catalog-pills-strip.is-expanded {
-  max-height: 500px;
+  max-height: 900px;
 }
 
 .catalog-pill-btn {
@@ -294,8 +294,8 @@ body {
 }
 
 .catalog-cat-search {
-  width: 175px;
-  flex-shrink: 0;
+  width: 100%;
+  max-width: 240px;
 }
 
 .form-control::placeholder {

@@ -1,4 +1,4 @@
-import{r as M,d as B,a as H,s as L,c as U,i as _}from"./footer-DpClEfZ1.js";import"./bootstrap.bundle.min-CXFAmCGV.js";import{a as E,r as q,g as I}from"./auctionCard-COr4_QcN.js";import{h as W,s as j}from"./auctionGrid-uN88K3UT.js";import{b as Q,c as R,a as z}from"./statusBox-B-H2pGBn.js";import{w as F}from"./wsService-DwqMzEgN.js";function O(t,a){if(a<=1)return"";const s=t===0?"disabled":"",i=t>=a-1?"disabled":"";let c=`
+import{r as M,d as B,a as H,s as L,c as U,i as _}from"./footer-BsNoKp7-.js";import"./bootstrap.bundle.min-CXFAmCGV.js";import{a as E,r as q,g as I}from"./auctionCard-CuwscZjI.js";import{h as W,s as j}from"./auctionGrid-K8kH76uQ.js";import{b as Q,c as R,a as z}from"./statusBox-B-H2pGBn.js";import{w as F}from"./wsService-C9gU_j4M.js";function O(t,a){if(a<=1)return"";const s=t===0?"disabled":"",i=t>=a-1?"disabled":"";let c=`
     <li class="page-item ${s}">
       <button type="button" class="page-link" data-page="${t-1}">Anterior</button>
     </li>`;for(let o=0;o<a;o++)c+=`

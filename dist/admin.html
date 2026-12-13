@@ -10,13 +10,13 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="/assets/admin-Dni1Jzog.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/footer-DpClEfZ1.js">
+    <script type="module" crossorigin src="/assets/admin-C01zSkVM.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/footer-BsNoKp7-.js">
     <link rel="modulepreload" crossorigin href="/assets/bootstrap.bundle.min-CXFAmCGV.js">
     <link rel="modulepreload" crossorigin href="/assets/formatters-BUT5mZr9.js">
-    <link rel="modulepreload" crossorigin href="/assets/auctionCard-COr4_QcN.js">
-    <link rel="modulepreload" crossorigin href="/assets/userService-BF5HCw2z.js">
-    <link rel="stylesheet" crossorigin href="/assets/footer-yh8uHDun.css">
+    <link rel="modulepreload" crossorigin href="/assets/auctionCard-CuwscZjI.js">
+    <link rel="modulepreload" crossorigin href="/assets/userService-DLsEK8b0.js">
+    <link rel="stylesheet" crossorigin href="/assets/footer-JoQobi7h.css">
   </head>
   <body class="d-flex flex-column min-vh-100">
     <div id="app-header"></div>
@@ -40,21 +40,21 @@
       </div>
 
       <div id="admin-content" class="d-none">
-        <ul class="nav nav-tabs mb-4" role="tablist">
+        <ul class="nav nav-tabs flex-wrap mb-4" role="tablist">
           <li class="nav-item" role="presentation">
-            <button class="nav-link active fw-semibold" data-bs-toggle="tab" data-bs-target="#tab-categories" type="button" role="tab">
+            <button class="nav-link active fw-semibold px-2 px-sm-3" data-bs-toggle="tab" data-bs-target="#tab-categories" type="button" role="tab">
               <i class="bi bi-tags me-1"></i>Categorías
               <span id="admin-tab-cat-count" class="badge bg-light text-secondary border ms-1">0</span>
             </button>
           </li>
           <li class="nav-item" role="presentation">
-            <button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#tab-users" type="button" role="tab">
+            <button class="nav-link fw-semibold px-2 px-sm-3" data-bs-toggle="tab" data-bs-target="#tab-users" type="button" role="tab">
               <i class="bi bi-people me-1"></i>Usuarios
               <span id="admin-tab-users-count" class="badge bg-light text-secondary border ms-1">0</span>
             </button>
           </li>
           <li class="nav-item" role="presentation">
-            <button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#tab-auctions" type="button" role="tab">
+            <button class="nav-link fw-semibold px-2 px-sm-3" data-bs-toggle="tab" data-bs-target="#tab-auctions" type="button" role="tab">
               <i class="bi bi-hammer me-1"></i>Subastas
               <span id="admin-tab-auctions-count" class="badge bg-light text-secondary border ms-1">0</span>
             </button>
@@ -88,8 +88,8 @@
                 </div>
               </div>
 
-              <div class="col-lg-8">
-                <div class="card border shadow-sm rounded-3">
+              <div class="col-lg-8 min-w-0">
+                <div class="card border shadow-sm rounded-3 overflow-hidden">
                   <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                       <thead class="table-light">
@@ -110,7 +110,7 @@
 
           <!-- TAB 2: USUARIOS -->
           <div class="tab-pane fade" id="tab-users" role="tabpanel">
-            <div class="card border shadow-sm rounded-3">
+            <div class="card border shadow-sm rounded-3 overflow-hidden">
               <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                   <thead class="table-light">
@@ -133,26 +133,26 @@
           <!-- TAB 3: SUBASTAS -->
           <div class="tab-pane fade" id="tab-auctions" role="tabpanel">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-              <div class="btn-group btn-group-sm" role="group" id="admin-auctions-filters">
-                <button type="button" class="btn btn-primary" data-admin-auction-status="">Todas</button>
-                <button type="button" class="btn btn-outline-primary" data-admin-auction-status="ACTIVE">En directo</button>
-                <button type="button" class="btn btn-outline-primary" data-admin-auction-status="DRAFT">Borradores</button>
-                <button type="button" class="btn btn-outline-primary" data-admin-auction-status="ENDED">Finalizadas</button>
-                <button type="button" class="btn btn-outline-primary" data-admin-auction-status="CANCELLED">Canceladas</button>
+              <div class="d-flex flex-wrap gap-1" role="group" id="admin-auctions-filters">
+                <button type="button" class="btn btn-primary btn-sm" data-admin-auction-status="">Todas</button>
+                <button type="button" class="btn btn-outline-primary btn-sm" data-admin-auction-status="ACTIVE">En directo</button>
+                <button type="button" class="btn btn-outline-primary btn-sm" data-admin-auction-status="DRAFT">Borradores</button>
+                <button type="button" class="btn btn-outline-primary btn-sm" data-admin-auction-status="ENDED">Finalizadas</button>
+                <button type="button" class="btn btn-outline-primary btn-sm" data-admin-auction-status="CANCELLED">Canceladas</button>
               </div>
-              <div class="d-flex align-items-center gap-2">
+              <div class="d-flex align-items-center gap-2 flex-grow-1 flex-sm-grow-0">
                 <input
                   type="search"
                   id="admin-auctions-search"
                   class="form-control form-control-sm"
-                  style="width: 220px;"
+                  style="max-width: 220px;"
                   placeholder="Buscar por título o vendedor..."
                 />
                 <span id="admin-auctions-count" class="small text-secondary text-nowrap">0 subastas</span>
               </div>
             </div>
 
-            <div class="card border shadow-sm rounded-3">
+            <div class="card border shadow-sm rounded-3 overflow-hidden">
               <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                   <thead class="table-light">

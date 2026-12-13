@@ -11,6 +11,7 @@ import { auth } from '../../state/auth.js';
 import { authService } from '../../services/authService.js';
 import {
   showAuthRequiredAlert,
+  showErrorAlert,
   showInfoToast,
   showSuccessToast,
 } from '../../utils/alerts.js';
@@ -27,32 +28,31 @@ export function renderHeader({ activePage = '' } = {}) {
   const loggedIn = auth.isLoggedIn;
 
   const links = [
-    { id: 'dashboard',   href: '/src/pages/dashboard/index.html', icon: 'bi-speedometer2', label: 'Dashboard',     protected: true  },
-    { id: 'catalog',     href: '/index.html',                    icon: 'bi-grid',        label: 'Catálogo',      protected: false },
-    { id: 'my-bids',     href: '/my-bids.html',                   icon: 'bi-hammer',      label: 'Mis Pujas',     protected: true  },
-    { id: 'my-auctions', href: '/my-auctions.html',               icon: 'bi-tag',         label: 'Mis Subastas',  protected: true  },
-    { id: 'watchlist',   href: '/watchlist.html',                  icon: 'bi-heart',       label: 'Watchlist',     protected: true  },
-    { id: 'admin',       href: '/admin.html',                      icon: 'bi-shield-lock', label: 'Admin',         protected: true  },
+    { id: 'dashboard', href: '/src/pages/dashboard/index.html', icon: 'bi-speedometer2', label: 'Dashboard', protected: true },
+    { id: 'catalog', href: '/index.html', icon: 'bi-grid', label: 'Catálogo', protected: false },
+    { id: 'my-bids', href: '/my-bids.html', icon: 'bi-hammer', label: 'Mis Pujas', protected: true },
+    { id: 'my-auctions', href: '/my-auctions.html', icon: 'bi-tag', label: 'Mis Subastas', protected: true },
+    { id: 'watchlist', href: '/watchlist.html', icon: 'bi-heart', label: 'Watchlist', protected: true },
+    { id: 'admin', href: '/admin.html', icon: 'bi-shield-lock', label: 'Admin', protected: true },
   ];
 
   // Si no está logueado, no mostramos secciones ni barra de búsqueda: solo logo + Iniciar sesión/Registrarse
   const navLinks = loggedIn
     ? links
-        .map(({ id, href, icon, label, badge, protected: needsAuth }) => {
-          const isActive = id === activePage;
-          const guardAttr = needsAuth && !loggedIn ? ' data-auth-guard="true"' : '';
-          return `
+      .map(({ id, href, icon, label, badge, protected: needsAuth }) => {
+        const isActive = id === activePage;
+        const guardAttr = needsAuth && !loggedIn ? ' data-auth-guard="true"' : '';
+        return `
             <li class="nav-item">
               <a
                 class="nav-link text-nowrap${isActive ? ' active' : ''}"
                 href="${href}"
                 ${guardAttr}
-              ><i class="bi ${icon} me-1"></i>${label}${
-                badge ? `<span class="badge rounded-pill bg-warning text-dark ms-1">${badge}</span>` : ''
-              }</a>
+              ><i class="bi ${icon} me-1"></i>${label}${badge ? `<span class="badge rounded-pill bg-warning text-dark ms-1">${badge}</span>` : ''
+          }</a>
             </li>`;
-        })
-        .join('')
+      })
+      .join('')
     : '';
 
   // Botones de autenticación (derecha del navbar)
@@ -76,7 +76,7 @@ export function renderHeader({ activePage = '' } = {}) {
          >
            Iniciar sesión
          </button>
-         <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="authDropdownBtn">
+         <ul class="dropdown-menu dropdown-menu-xl-end shadow-sm" aria-labelledby="authDropdownBtn">
            <li>
              <button type="button" class="dropdown-item text-danger fw-semibold" id="btn-dropdown-debug-login">
                <i class="bi bi-bug me-2"></i>Login User 1 (@andres_dev)
@@ -170,46 +170,42 @@ export function renderHeader({ activePage = '' } = {}) {
  * @param {Function} [options.onAuthChange]      - Callback llamado tras toggle debug (recibe auth.isLoggedIn).
  */
 export function initHeader({ activePage = '', onAuthChange } = {}) {
-  // ── Login directo desde desplegable (Debug USER / ADMIN) ──────────────────
+  const handleQuickLogin = async (profile, suffix = '') => {
+    try {
+      await authService.loginAsDebug(profile);
+      document.getElementById('app-header').innerHTML = renderHeader({ activePage });
+      initHeader({ activePage, onAuthChange });
+      showSuccessToast(`Sesión iniciada como ${auth.username}${suffix}`);
+      onAuthChange?.(auth.isLoggedIn);
+    } catch (err) {
+      showErrorAlert('No se pudo iniciar sesión', err.message);
+    }
+  };
+
+  // ── Login directo desde desplegable (Debug USER / ADMIN con JWT real) ────
   document.getElementById('btn-dropdown-debug-login')?.addEventListener('click', () => {
-    authService.loginAsDebug('USER');
-    document.getElementById('app-header').innerHTML = renderHeader({ activePage });
-    initHeader({ activePage, onAuthChange });
-    showSuccessToast(`Sesión iniciada como ${auth.username}`);
-    onAuthChange?.(auth.isLoggedIn);
+    handleQuickLogin('USER');
   });
 
   document.getElementById('btn-dropdown-debug-login-2')?.addEventListener('click', () => {
-    authService.loginAsDebug('USER2');
-    document.getElementById('app-header').innerHTML = renderHeader({ activePage });
-    initHeader({ activePage, onAuthChange });
-    showSuccessToast(`Sesión iniciada como ${auth.username}`);
-    onAuthChange?.(auth.isLoggedIn);
+    handleQuickLogin('USER2');
   });
 
   document.getElementById('btn-dropdown-debug-admin')?.addEventListener('click', () => {
-    authService.loginAsDebug('ADMIN');
-    document.getElementById('app-header').innerHTML = renderHeader({ activePage });
-    initHeader({ activePage, onAuthChange });
-    showSuccessToast(`Sesión iniciada como ${auth.username} (ADMIN)`);
-    onAuthChange?.(auth.isLoggedIn);
+    handleQuickLogin('ADMIN', ' (ADMIN)');
   });
 
   // ── Botón debug ──────────────────────────────────────────────────────────
-  document.getElementById('btn-debug-auth')?.addEventListener('click', () => {
+  document.getElementById('btn-debug-auth')?.addEventListener('click', async () => {
     if (auth.isLoggedIn) {
       authService.logout();
       showInfoToast('Sesión cerrada');
-    } else {
-      authService.loginAsDebug();
-      showSuccessToast(`Sesión iniciada como ${auth.username}`);
+      document.getElementById('app-header').innerHTML = renderHeader({ activePage });
+      initHeader({ activePage, onAuthChange });
+      onAuthChange?.(auth.isLoggedIn);
+      return;
     }
-    // Re-renderiza el header con el nuevo estado
-    document.getElementById('app-header').innerHTML = renderHeader({ activePage });
-    // Vuelve a adjuntar listeners sobre el nuevo DOM
-    initHeader({ activePage, onAuthChange });
-    // Callback opcional (p.ej. para que main.js reaccione)
-    onAuthChange?.(auth.isLoggedIn);
+    await handleQuickLogin('USER');
   });
 
   // ── Botón logout ─────────────────────────────────────────────────────────

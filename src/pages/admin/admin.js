@@ -314,7 +314,7 @@ document.getElementById('admin-auctions-filters')?.addEventListener('click', (e)
   if (!btn) return;
   state.auctionStatusFilter = btn.dataset.adminAuctionStatus;
   document.querySelectorAll('[data-admin-auction-status]').forEach((b) => {
-    b.className = b === btn ? 'btn btn-primary' : 'btn btn-outline-primary';
+    b.className = b === btn ? 'btn btn-primary btn-sm' : 'btn btn-outline-primary btn-sm';
   });
   renderAuctions();
 });

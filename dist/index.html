@@ -10,15 +10,15 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="/assets/footer-DpClEfZ1.js"></script>
+    <script type="module" crossorigin src="/assets/footer-BsNoKp7-.js"></script>
     <script type="module" crossorigin src="/assets/bootstrap.bundle.min-CXFAmCGV.js"></script>
     <script type="module" crossorigin src="/assets/formatters-BUT5mZr9.js"></script>
-    <script type="module" crossorigin src="/assets/auctionCard-COr4_QcN.js"></script>
-    <script type="module" crossorigin src="/assets/auctionGrid-uN88K3UT.js"></script>
+    <script type="module" crossorigin src="/assets/auctionCard-CuwscZjI.js"></script>
+    <script type="module" crossorigin src="/assets/auctionGrid-K8kH76uQ.js"></script>
     <script type="module" crossorigin src="/assets/statusBox-B-H2pGBn.js"></script>
-    <script type="module" crossorigin src="/assets/wsService-DwqMzEgN.js"></script>
-    <script type="module" crossorigin src="/assets/main-DaijxIel.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/footer-yh8uHDun.css">
+    <script type="module" crossorigin src="/assets/wsService-C9gU_j4M.js"></script>
+    <script type="module" crossorigin src="/assets/main-Cdx1GR_p.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/footer-JoQobi7h.css">
   </head>
   <body class="d-flex flex-column min-vh-100">
     <!-- Header inyectado por JS -->
@@ -47,14 +47,14 @@
         </div>
       </section>
 
-      <!-- 2. Tira de categorías en una línea con botón izquierdo (ocultar filtros) y derecho (desplegar categorías) -->
+      <!-- 2. Controles rápidos + tira de categorías a ancho completo -->
       <section aria-label="Categorías rápidas" class="bg-white border rounded-3 p-2 p-md-3 mb-4 shadow-sm">
-        <div class="d-flex align-items-start gap-2">
+        <div class="d-flex align-items-center gap-2 mb-2">
           <!-- Botón izquierdo: mostrar/ocultar panel de filtros -->
           <button
             type="button"
             id="btn-toggle-sidebar"
-            class="btn btn-outline-primary btn-sm flex-shrink-0 mt-1"
+            class="btn btn-outline-primary btn-sm flex-shrink-0"
             aria-expanded="true"
             aria-controls="catalog-sidebar"
             title="Mostrar u ocultar filtros"
@@ -62,37 +62,35 @@
             <i class="bi bi-sliders"></i>
           </button>
 
-          <!-- Buscador de categoría fijo a la izquierda (no pierde foco) -->
-          <div class="py-1 flex-shrink-0">
-            <input
-              type="search"
-              id="category-search-input"
-              class="form-control form-control-sm rounded-pill catalog-cat-search"
-              placeholder="Buscar categoría..."
-              aria-label="Buscar categoría"
-            />
-          </div>
-
-          <!-- Fila de categorías -->
-          <div id="category-pills" class="catalog-pills-strip flex-grow-1">
-            <button type="button" class="btn btn-primary btn-sm catalog-pill-btn" data-category-pill="">
-              <i class="bi bi-grid-fill me-1"></i>Todas
-            </button>
-            <button type="button" class="btn btn-outline-danger btn-sm catalog-pill-btn" id="pill-ending-soon">
-              <i class="bi bi-lightning-charge-fill me-1"></i>Cierres &lt; 2 min
-            </button>
-          </div>
+          <!-- Buscador de categoría -->
+          <input
+            type="search"
+            id="category-search-input"
+            class="form-control form-control-sm rounded-pill catalog-cat-search"
+            placeholder="Buscar categoría..."
+            aria-label="Buscar categoría"
+          />
 
           <!-- Botón derecho: desplegar/plegar todas las categorías -->
           <button
             type="button"
             id="btn-toggle-categories"
-            class="btn btn-outline-secondary btn-sm flex-shrink-0 mt-1"
+            class="btn btn-outline-secondary btn-sm flex-shrink-0 ms-auto"
             aria-expanded="false"
             aria-controls="category-pills"
             title="Mostrar todas las categorías"
           >
             <i class="bi bi-chevron-down"></i>
+          </button>
+        </div>
+
+        <!-- Fila de categorías a ancho completo (100 % debajo de los controles) -->
+        <div id="category-pills" class="catalog-pills-strip w-100">
+          <button type="button" class="btn btn-primary btn-sm catalog-pill-btn" data-category-pill="">
+            <i class="bi bi-grid-fill me-1"></i>Todas
+          </button>
+          <button type="button" class="btn btn-outline-danger btn-sm catalog-pill-btn" id="pill-ending-soon">
+            <i class="bi bi-lightning-charge-fill me-1"></i>Cierres &lt; 2 min
           </button>
         </div>
       </section>

@@ -31,10 +31,15 @@ export async function apiFetch(path, options = {}) {
   const body = isJson ? await response.json().catch(() => null) : await response.text().catch(() => '');
 
   if (!response.ok) {
+    if (response.status === 401 && auth.token) {
+      auth.logout();
+    }
     const message =
       (body && typeof body === 'object' && (body.detail || body.message || body.title)) ||
       (typeof body === 'string' && body.trim()) ||
-      `Error HTTP ${response.status}`;
+      (response.status === 401
+        ? 'Tu sesión ha caducado o no es válida. Inicia sesión de nuevo.'
+        : `Error HTTP ${response.status}`);
     const err = new Error(message);
     err.status = response.status;
     throw err;

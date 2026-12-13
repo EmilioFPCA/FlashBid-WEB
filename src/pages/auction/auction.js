@@ -413,51 +413,7 @@ async function submitBid(amount) {
       amount,
     });
     showSuccessToast(`Puja de ${formatCurrency(amount)} registrada`);
-    await function connectAuctionWebSocket(auctionId) {
-  if (state.wsClient) return;
-
-  state.wsClient = wsService.subscribeToAuction(auctionId, (event) => {
-    if (!state.auction) return;
-
-    state.auction = {
-      ...state.auction,
-      currentPrice: event.currentPrice,
-      minNextBid: event.minNextBid,
-      bidCount: event.bidCount,
-      winnerUsername: event.winnerUsername,
-      endsAt: event.endsAt,
-      status: event.status,
-    };
-
-    if (event.latestBid) {
-      const alreadyExists = state.bids.some((b) => b.id === event.latestBid.id);
-      if (!alreadyExists) {
-        state.bids = [event.latestBid, ...state.bids];
-      }
-    }
-
-    renderAuctionDetail();
-    renderBidsHistory();
-
-    // Efecto visual de destello sobre el precio al recibir una puja en vivo
-    const priceEl = document.getElementById('detail-current-price');
-    if (priceEl) {
-      priceEl.classList.remove('animate__animated', 'animate__flash');
-      void priceEl.offsetWidth;
-      priceEl.classList.add('animate__animated', 'animate__flash');
-    }
-
-    if (event.extendedAntiSniping) {
-      showInfoToast('¡Anti-sniping activado! +10 segundos añadidos');
-    }
-  });
-
-  window.addEventListener('beforeunload', () => {
-    state.wsClient?.deactivate();
-  });
-}
-
-loadAuctionDetail();
+    await loadAuctionDetail();
   } catch (err) {
     showErrorAlert('No se pudo realizar la puja', err.message);
   }
@@ -534,6 +490,7 @@ function connectAuctionWebSocket(auctionId) {
       minNextBid: event.minNextBid,
       bidCount: event.bidCount,
       winnerUsername: event.winnerUsername,
+      winnerId: event.winnerUsername === auth.user?.username ? auth.user?.id : null,
       endsAt: event.endsAt,
       status: event.status,
     };

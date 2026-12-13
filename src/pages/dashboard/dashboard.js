@@ -11,6 +11,7 @@ import { renderHeader, initHeader } from '../../components/layout/header.js';
 import { renderFooter } from '../../components/layout/footer.js';
 import { auth } from '../../state/auth.js';
 import { auctionService } from '../../services/auctionService.js';
+import { wsService } from '../../services/wsService.js';
 import { FlashSwal, showErrorAlert, showInfoToast, showSuccessToast } from '../../utils/alerts.js';
 import { formatCurrency } from '../../utils/formatters.js';
 import { renderAuctionCard, renderDraftCard, getRemainingSeconds } from '../../components/auctionCard.js';
@@ -32,6 +33,7 @@ const state = {
   sellerAuctions: [],
   watchlist: [],
   timerId: null,
+  wsClient: null,
 };
 
 // ─── HEADER & FOOTER ─────────────────────────────────────────────────────────
@@ -82,9 +84,22 @@ async function loadDashboardData() {
     applyDashboardMode(state.mode);
     if (state.timerId) clearInterval(state.timerId);
     state.timerId = startCardCountdowns('#lists-grid');
+    connectDashboardWebSocket();
   } catch (err) {
     showErrorAlert('Error al cargar el Dashboard', err.message);
   }
+}
+
+function connectDashboardWebSocket() {
+  if (state.wsClient) return;
+  state.wsClient = wsService.subscribeToCatalog(() => {
+    if (auth.isLoggedIn) {
+      loadDashboardData();
+    }
+  });
+  window.addEventListener('beforeunload', () => {
+    state.wsClient?.deactivate();
+  });
 }
 
 // ─── CÁLCULO DE MÉTRICAS REALES ──────────────────────────────────────────────

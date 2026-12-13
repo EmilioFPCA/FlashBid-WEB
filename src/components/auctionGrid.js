@@ -68,10 +68,12 @@ export async function handleAuctionCardClick({
     const auctionId = Number(bidBtn.dataset.auctionId);
     const amount = Number(bidBtn.dataset.bidAmount);
     const auction = getAuctionById?.(auctionId);
-    const isLeading =
+    const isLeading = Boolean(
       auction &&
-      ((auction.winnerId != null && Number(auction.winnerId) === Number(auth.user?.id)) ||
-        (auction.winnerUsername && auction.winnerUsername === auth.user?.username));
+        (auction.winnerUsername
+          ? auction.winnerUsername === auth.user?.username
+          : auction.winnerId != null && Number(auction.winnerId) === Number(auth.user?.id))
+    );
 
     if (isLeading) {
       const res = await FlashSwal.fire({

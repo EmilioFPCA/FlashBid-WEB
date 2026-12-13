@@ -102,6 +102,7 @@ function connectWebSocket() {
         minNextBid: event.minNextBid,
         bidCount: event.bidCount,
         winnerUsername: event.winnerUsername,
+        winnerId: event.winnerUsername === auth.user?.username ? auth.user?.id : null,
         endsAt: event.endsAt,
         status: event.status,
       },

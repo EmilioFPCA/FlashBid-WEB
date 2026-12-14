@@ -200,6 +200,8 @@ function buildBuyerMetrics() {
         Number(a.sellerId) !== userId &&
         !participatedSet.has(Number(a.id))
     )
+    // TODO: Priorizar las categorías donde más ha pujado el usuario
+    // .sort((a, b) => (catCounts.get(b.categoryName) || 0) - (catCounts.get(a.categoryName) || 0))
     .slice(0, 3);
 
   return {
